@@ -18,6 +18,7 @@ const SOURCE_OPTIONS: { value: string; label: string }[] = [
   { value: "music_bank", label: "Music Bank" },
   { value: "m_countdown", label: "M Countdown" },
   { value: "show_music_core", label: "Show! Music Core" },
+  { value: "show_kpop", label: "Show K-Pop" },
 ];
 
 export class Toolbar {

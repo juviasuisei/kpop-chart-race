@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { deriveTrophies } from "../../src/views/artist-trophies.ts";
 import type { DataStore, ParsedArtist } from "../../src/models.ts";
 
-const SOURCES = ["inkigayo", "the_show", "show_champion", "music_bank", "m_countdown", "show_music_core"];
+const SOURCES = ["inkigayo", "the_show", "show_champion", "music_bank", "m_countdown", "show_music_core", "show_kpop"];
 
 const winsArb = fc.uniqueArray(
   fc.record({

@@ -1,8 +1,8 @@
 import { SHOW_NAME_MAP, toChartSource } from '../../src/airtable/show-name-map.ts';
 
 describe('SHOW_NAME_MAP', () => {
-  it('should contain exactly 6 entries', () => {
-    expect(SHOW_NAME_MAP.size).toBe(6);
+  it('should contain exactly 7 entries', () => {
+    expect(SHOW_NAME_MAP.size).toBe(7);
   });
 
   it('should map "The Show" to "the_show"', () => {

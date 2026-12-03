@@ -99,6 +99,7 @@ const SOURCE_LABELS: Record<string, string> = {
   music_bank: "Music Bank",
   m_countdown: "M Countdown",
   show_music_core: "Show Music Core",
+  show_kpop: "Show K-Pop",
 };
 
 /** Chart source logo URLs */
@@ -109,6 +110,7 @@ const SOURCE_LOGO_URLS: Record<string, string> = {
   music_bank: "assets/sources/music_bank.png",
   m_countdown: "assets/sources/m_countdown.png",
   show_music_core: "assets/sources/show_music_core.png",
+  show_kpop: "assets/sources/show_kpop.png",
 };
 
 /** Cached render data for a single line (mirrors prototype's renderDataCache) */

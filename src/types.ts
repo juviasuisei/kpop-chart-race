@@ -19,7 +19,8 @@ export type ChartSource =
   | "show_champion"
   | "music_bank"
   | "m_countdown"
-  | "show_music_core";
+  | "show_music_core"
+  | "show_kpop";
 
 /** Content type labels for embed date entries */
 export type EventType =

@@ -488,14 +488,14 @@ describe('Toolbar — Source Filter Dropdown', () => {
     document.body.removeChild(container);
   });
 
-  it('Source dropdown contains 7 options: "All" plus 6 sources', () => {
+  it('Source dropdown contains 8 options: "All" plus 7 sources', () => {
     const { toolbar } = createToolbar();
     toolbar.mount(container);
 
     const sourceControl = container.querySelector('[data-control="source"]');
     const options = sourceControl?.querySelectorAll('option');
     expect(options).not.toBeUndefined();
-    expect(options!.length).toBe(7);
+    expect(options!.length).toBe(8);
 
     toolbar.unmount();
   });
@@ -512,7 +512,7 @@ describe('Toolbar — Source Filter Dropdown', () => {
     toolbar.unmount();
   });
 
-  it('Source dropdown contains all 6 chart sources', () => {
+  it('Source dropdown contains all 7 chart sources', () => {
     const { toolbar } = createToolbar();
     toolbar.mount(container);
 
@@ -526,6 +526,7 @@ describe('Toolbar — Source Filter Dropdown', () => {
     expect(values).toContain('music_bank');
     expect(values).toContain('m_countdown');
     expect(values).toContain('show_music_core');
+    expect(values).toContain('show_kpop');
 
     toolbar.unmount();
   });

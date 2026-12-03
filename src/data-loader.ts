@@ -33,6 +33,7 @@ const KNOWN_CHART_SOURCES: ReadonlySet<string> = new Set([
   "music_bank",
   "m_countdown",
   "show_music_core",
+  "show_kpop",
 ]);
 
 /**

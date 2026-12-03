@@ -18,6 +18,7 @@ const SOURCE_LOGOS: Record<string, string> = {
   music_bank: "assets/sources/music_bank.png",
   m_countdown: "assets/sources/m_countdown.png",
   show_music_core: "assets/sources/show_music_core.png",
+  show_kpop: "assets/sources/show_kpop.png",
 };
 
 /** Source key → human-readable label */
@@ -28,6 +29,7 @@ const SOURCE_LABELS: Record<string, string> = {
   music_bank: "KBS Music Bank",
   m_countdown: "Mnet M Countdown",
   show_music_core: "MBC Show! Music Core",
+  show_kpop: "Arirang Show K-Pop",
 };
 
 /** Human-readable artist type labels */

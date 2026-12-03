@@ -10,6 +10,7 @@ export const SHOW_NAME_MAP: ReadonlyMap<string, string> = new Map([
   ["Music Bank", "music_bank"],
   ["Show! Music Core", "show_music_core"],
   ["Inkigayo", "inkigayo"],
+  ["Show K-Pop", "show_kpop"],
 ]);
 
 /**

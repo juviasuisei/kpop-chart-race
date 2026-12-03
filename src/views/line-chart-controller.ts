@@ -24,6 +24,7 @@ import type { EventBus } from "../event-bus.ts";
 import type { DataStore } from "../models.ts";
 import type { FilterState } from "../types.ts";
 import { rankLabelCandidates, lastActivityAtOrBefore, buildWinnersByDate } from "../label-priority.ts";
+import { formatLineStats } from "../utils.ts";
 import type { SerializedLineData, FrameResultMessage, Viewport, VisibilityParams, LineDrawCommand, PixelPoint } from "../worker/messages.ts";
 
 /**
@@ -1016,9 +1017,7 @@ export class LineChartController {
       // Line 2: "value · wins" (smaller, lighter)
       if (finalValue > 0) {
         const wins = this.getWinCount(lineId);
-        const statsText = wins > 0
-          ? `${finalValue.toLocaleString()} \u00B7 ${wins} Wins`
-          : `${finalValue.toLocaleString()}`;
+        const statsText = formatLineStats(finalValue, wins);
         ctx.font = "8px system-ui, -apple-system, sans-serif";
         ctx.globalAlpha = opacity * 0.7;
         ctx.fillText(statsText, endPoint.x + 6, labelY + 8);
@@ -1102,9 +1101,7 @@ export class LineChartController {
         const finalValue = cmd.values.length > 0 ? cmd.values[cmd.values.length - 1] : 0;
         if (finalValue > 0) {
           const wins = this.getWinCount(cmd.lineId);
-          const statsText = wins > 0
-            ? `${finalValue.toLocaleString()} \u00B7 ${wins} Wins`
-            : `${finalValue.toLocaleString()}`;
+          const statsText = formatLineStats(finalValue, wins);
           ctx.font = "8px system-ui, -apple-system, sans-serif";
           ctx.globalAlpha = 0.7;
           ctx.fillText(statsText, lastPt.x + labelXOffset, lastPt.y + 8);

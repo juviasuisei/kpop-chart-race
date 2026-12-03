@@ -8,7 +8,7 @@
 import type { DataStore, ResolvedArtist } from "./models.ts";
 import { ARTIST_TYPE_COLORS } from "./colors.ts";
 import { resolveArtists } from "./co-artist-resolver.ts";
-import { generateFallbackLogoDataUri, competitionRanks } from "./utils.ts";
+import { generateFallbackLogoDataUri, competitionRanks, formatWinCount } from "./utils.ts";
 import { isNewTabIntent } from "./url-state.ts";
 
 interface YearlyArtistEntry {
@@ -304,7 +304,7 @@ export class YearlyView {
           // Tooltip on hover
           const rank = ranks[i];
           const tooltipText = this.metric === "wins"
-            ? `#${rank} · ${entry.name} · ${entry.wins} ${entry.wins === 1 ? "win" : "wins"}`
+            ? `#${rank} · ${entry.name} · ${formatWinCount(entry.wins)}`
             : this.metric === "appearances"
             ? `#${rank} · ${entry.name} · ${entry.appearances} chart ${entry.appearances === 1 ? "entry" : "entries"}`
             : `#${rank} · ${entry.name} · ${entry.points.toLocaleString()} pts`;
@@ -449,7 +449,7 @@ export class YearlyView {
           const rank = ranks[i];
           const artistLabel = entry.coArtists.map(a => a.name).join(" • ");
           const tooltipText = this.metric === "wins"
-            ? `#${rank} · ${entry.title} · ${artistLabel} · ${entry.wins} ${entry.wins === 1 ? "win" : "wins"}`
+            ? `#${rank} · ${entry.title} · ${artistLabel} · ${formatWinCount(entry.wins)}`
             : this.metric === "appearances"
             ? `#${rank} · ${entry.title} · ${artistLabel} · ${entry.appearances} chart ${entry.appearances === 1 ? "entry" : "entries"}`
             : `#${rank} · ${entry.title} · ${artistLabel} · ${entry.points.toLocaleString()} pts`;
@@ -802,7 +802,7 @@ export class YearlyView {
   /** Formats the trailing stats label for a bar under the current metric */
   private formatStatsText(entry: { points: number; wins: number; appearances: number }): string {
     if (this.metric === "wins") {
-      return entry.wins > 0 ? `${entry.wins} ${entry.wins === 1 ? "win" : "wins"}` : "";
+      return entry.wins > 0 ? formatWinCount(entry.wins) : "";
     }
     if (this.metric === "appearances") {
       return `${entry.appearances} chart ${entry.appearances === 1 ? "entry" : "entries"}`;

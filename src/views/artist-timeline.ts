@@ -5,7 +5,7 @@
 
 import type { DataStore, ParsedArtist } from "../models.ts";
 import { ARTIST_TYPE_COLORS } from "../colors.ts";
-import { generateFallbackLogoDataUri } from "../utils.ts";
+import { generateFallbackLogoDataUri, formatWinCount } from "../utils.ts";
 import { isNewTabIntent } from "../url-state.ts";
 import { getWinningReleaseOnShow } from "../chart-engine.ts";
 import { createTrophyRow, deriveTrophies } from "./artist-trophies.ts";
@@ -514,7 +514,7 @@ export class ArtistTimeline {
           const crownLevel = Math.min(song.crownLevel, 12);
           const crownImg = document.createElement("img");
           crownImg.src = `assets/crowns/crown-${crownLevel}.svg`;
-          crownImg.alt = `${song.crownLevel} win(s)`;
+          crownImg.alt = formatWinCount(song.crownLevel);
           crownImg.width = 16;
           crownImg.height = 16;
           crownImg.className = "artist-timeline__inline-crown";

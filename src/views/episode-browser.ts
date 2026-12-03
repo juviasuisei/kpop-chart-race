@@ -5,7 +5,7 @@
  */
 
 import type { DataStore, ParsedArtist, ParsedRelease } from "../models.ts";
-import { competitionRanks } from "../utils.ts";
+import { competitionRanks, formatWinCount } from "../utils.ts";
 import { isNewTabIntent } from "../url-state.ts";
 
 /**
@@ -461,7 +461,7 @@ export class EpisodeBrowser {
         const crownImg = document.createElement("img");
         crownImg.className = "episode-card__crown";
         crownImg.src = `assets/crowns/crown-${crownLevel}.svg`;
-        crownImg.alt = `${entryCrownLevel} win(s)`;
+        crownImg.alt = formatWinCount(entryCrownLevel);
         crownImg.style.height = `${crownHeight}px`;
         crownImg.style.width = "auto";
         crownContainer.appendChild(crownImg);

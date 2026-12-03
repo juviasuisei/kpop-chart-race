@@ -5,6 +5,7 @@
 
 import fc from 'fast-check';
 import { computeReleaseWins, computeChartWins } from '../../src/chart-engine.ts';
+import { formatWinCount } from '../../src/utils.ts';
 import type { ChartSource, DailyValueEntry } from '../../src/types.ts';
 import type { ParsedArtist, ParsedRelease, DataStore } from '../../src/models.ts';
 
@@ -471,7 +472,7 @@ describe('Feature: song-mode-wins-display, Property 4: Win count display formatt
         fc.integer({ min: 0, max: 50 }),
         (winCount) => {
           // Format text the same way the renderer does
-          const textContent = winCount > 0 ? `${winCount} ${winCount === 1 ? "win" : "wins"}` : "";
+          const textContent = winCount > 0 ? `${formatWinCount(winCount)}` : "";
           const display = winCount > 0 ? "" : "none";
 
           if (winCount === 0) {
@@ -532,7 +533,7 @@ describe('Feature: song-mode-wins-display, Property 4: Win count display formatt
           const totalWins = computeReleaseWins(releaseKey, queryDate, dataStore);
 
           // Apply the renderer's formatting logic
-          const textContent = totalWins > 0 ? `${totalWins} ${totalWins === 1 ? "win" : "wins"}` : "";
+          const textContent = totalWins > 0 ? `${formatWinCount(totalWins)}` : "";
           const display = totalWins > 0 ? "" : "none";
 
           // Verify formatting properties
@@ -572,7 +573,7 @@ describe('Feature: song-mode-wins-display, Property 5: Goalpost label wins forma
         ({ rank, artistName, cumulativeValue, totalWins }) => {
           // Replicate the renderer's goalpost label construction:
           // `#${rank} · ${artistName} · ${Math.round(cumulativeValue).toLocaleString()}${winsText}`
-          const winsText = totalWins > 0 ? ` · ${totalWins} ${totalWins === 1 ? "win" : "wins"}` : "";
+          const winsText = totalWins > 0 ? ` · ${formatWinCount(totalWins)}` : "";
           const label = `#${rank} · ${artistName} · ${Math.round(cumulativeValue).toLocaleString()}${winsText}`;
 
           if (totalWins === 0) {
@@ -634,7 +635,7 @@ describe('Feature: song-mode-wins-display, Property 5: Goalpost label wins forma
           // Construct goalpost label as the renderer does
           const artistName = 'GP Song'; // In song mode, artistName is the release title
           const cumulativeValue = value * dates.length; // approximate
-          const winsText = totalWins > 0 ? ` · ${totalWins} ${totalWins === 1 ? "win" : "wins"}` : "";
+          const winsText = totalWins > 0 ? ` · ${formatWinCount(totalWins)}` : "";
           const label = `#${rank} · ${artistName} · ${Math.round(cumulativeValue).toLocaleString()}${winsText}`;
 
           if (totalWins === 0) {

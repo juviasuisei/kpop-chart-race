@@ -162,6 +162,7 @@ describe("EpisodeBrowser", () => {
 
     const firstCrown = crownImgs[0] as HTMLImageElement;
     expect(firstCrown.src).toContain("crown-3.svg");
+    expect(firstCrown.alt).toBe("3 wins");
 
     browser.unmount();
   });
@@ -465,6 +466,9 @@ describe("EpisodeBrowser — ties", () => {
     // First two entries tie for #1 → both crowns, neither a "#1" text label.
     expect(crownOf(rows[0])).not.toBeNull();
     expect(crownOf(rows[1])).not.toBeNull();
+    // Level-1 crowns read "1 win" (singular), not "1 wins" or "1 win(s)".
+    expect((crownOf(rows[0]) as HTMLImageElement).alt).toBe("1 win");
+    expect((crownOf(rows[1]) as HTMLImageElement).alt).toBe("1 win");
     expect(rankTextOf(rows[0])).toBeNull();
     expect(rankTextOf(rows[1])).toBeNull();
 

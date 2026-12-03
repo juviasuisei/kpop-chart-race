@@ -182,7 +182,7 @@ describe("ArtistTimeline - crown level follows the song's win count", () => {
     const tl = new ArtistTimeline();
     tl.mount(container, ds, "a");
     const crowns = Array.from(container.querySelectorAll<HTMLImageElement>(".artist-timeline__inline-crown"));
-    expect(crowns.map((c) => c.alt).sort()).toEqual(["1 win(s)", "2 win(s)"]);
+    expect(crowns.map((c) => c.alt).sort()).toEqual(["1 win", "2 wins"]);
     expect(deriveTrophies(a, ds).map((t) => t.crownLevel)).toEqual([1, 2]);
     expect(crownedTitles(container)).toEqual(["Song x", "Song x"]);
     tl.unmount();

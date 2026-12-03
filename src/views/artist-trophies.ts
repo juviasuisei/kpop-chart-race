@@ -9,6 +9,7 @@
 
 import { getWinningReleaseOnShow } from "../chart-engine.ts";
 import type { DataStore, ParsedArtist } from "../models.ts";
+import { formatWinCount } from "../utils.ts";
 
 /** One music-show win. */
 export interface Trophy {
@@ -94,7 +95,7 @@ export function createTrophyRow(
 
   const count = document.createElement("div");
   count.className = "artist-trophies__count";
-  count.textContent = `${trophies.length} ${trophies.length === 1 ? "win" : "wins"}`;
+  count.textContent = formatWinCount(trophies.length);
   row.appendChild(count);
 
   const list = document.createElement("div");

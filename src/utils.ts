@@ -259,3 +259,19 @@ export function competitionRanks<T>(
   }
   return ranks;
 }
+
+/**
+ * Render a win COUNT with the right noun: "1 win", "0 wins", "2 wins".
+ * Use for every place a number of wins is shown. Not for the "Wins" stat
+ * label or metric toggle, which name a quantity rather than state one.
+ */
+export function formatWinCount(count: number): string {
+  return `${count} ${count === 1 ? "win" : "wins"}`;
+}
+
+/** Line-chart end label second line: "12,345 · 3 wins" (wins omitted at 0). */
+export function formatLineStats(value: number, wins: number): string {
+  return wins > 0
+    ? `${value.toLocaleString()} \u00B7 ${formatWinCount(wins)}`
+    : `${value.toLocaleString()}`;
+}

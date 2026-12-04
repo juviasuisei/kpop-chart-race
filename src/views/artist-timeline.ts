@@ -29,7 +29,7 @@ const SOURCE_LABELS: Record<string, string> = {
   music_bank: "KBS Music Bank",
   m_countdown: "Mnet M Countdown",
   show_music_core: "MBC Show! Music Core",
-  show_kpop: "Arirang Show K-Pop",
+  show_kpop: "Arirang TV Show K-Pop",
 };
 
 /** Human-readable artist type labels */

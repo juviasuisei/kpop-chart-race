@@ -3,7 +3,7 @@
  */
 
 /**
- * Show K-Pop (Arirang, Mondays) is registered as chart source "show_kpop"
+ * Show K-Pop (Arirang TV, Mondays) is registered as chart source "show_kpop"
  * everywhere a source is listed: Airtable name map, data-loader validation,
  * toolbar filter, episode browser and artist timeline.
  */
@@ -19,7 +19,7 @@ import { EpisodeBrowser } from "../../src/views/episode-browser.ts";
 import { ArtistTimeline } from "../../src/views/artist-timeline.ts";
 import type { DataStore, ParsedArtist } from "../../src/models.ts";
 
-const LABEL = "Arirang Show K-Pop";
+const LABEL = "Arirang TV Show K-Pop";
 
 function makeStore(): DataStore {
   const artist: ParsedArtist = {

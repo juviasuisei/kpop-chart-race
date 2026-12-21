@@ -118,6 +118,13 @@ describe("artist detail header", () => {
     expect(name.firstChild?.textContent).toBe("WOODZ");
     t.unmount();
   });
+  it("name that is only a bracket, with native name: no leading space", () => {
+    const a = artist("only", "[Wanna One]", "강의건");
+    const t = new ArtistTimeline();
+    t.mount(container, store([a]), "only");
+    expect(container.querySelector(".artist-timeline__name")!.textContent).toBe("(강의건) [Wanna One]");
+    t.unmount();
+  });
   it("single act stays inline and unchanged", () => {
     const a = artist("kd", "KANGDANIEL [Wanna One]");
     const t = new ArtistTimeline();

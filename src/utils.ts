@@ -284,9 +284,10 @@ export interface AssociatedActs {
 }
 
 /**
- * Split a trailing "[Act A / Act B]" off an artist name. The bracket must be
- * the last thing in the name; acts are separated by a bullet (U+2022); a "/" inside an act name is not a separator. A name with no
- * trailing bracket returns no acts.
+ * Split a trailing "[Act A \u2022 Act B]" off an artist name. The bracket must
+ * be the last thing in the name; acts are separated by a bullet (U+2022); a
+ * "/" inside an act name is not a separator. A name with no trailing bracket
+ * returns no acts.
  */
 export function parseAssociatedActs(name: string): AssociatedActs {
   const none: AssociatedActs = { base: name, acts: [], raw: "" };

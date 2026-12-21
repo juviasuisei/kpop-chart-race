@@ -214,7 +214,7 @@ export class ArtistTimeline {
       name.appendChild(eng);
       const kr = document.createElement("span");
       kr.className = "artist-timeline__name-kr";
-      kr.textContent = ` (${artist.koreanName})`;
+      kr.textContent = `${primary ? " " : ""}(${artist.koreanName})`;
       name.appendChild(kr);
       if (singleAct) name.appendChild(document.createTextNode(` ${parsed.raw}`));
     } else {

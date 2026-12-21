@@ -15,23 +15,31 @@ describe("parseAssociatedActs", () => {
   it("parses one act", () => {
     expect(parseAssociatedActs("KANGDANIEL [Wanna One]")).toEqual({ base: "KANGDANIEL", acts: ["Wanna One"], raw: "[Wanna One]" });
   });
-  it("parses several acts split on slash", () => {
-    const p = parseAssociatedActs("WOODZ [UNIQ / X1]");
+  it("parses several acts split on the bullet", () => {
+    const p = parseAssociatedActs("WOODZ [UNIQ • X1]");
     expect(p.base).toBe("WOODZ");
     expect(p.acts).toEqual(["UNIQ", "X1"]);
-    expect(p.raw).toBe("[UNIQ / X1]");
+    expect(p.raw).toBe("[UNIQ • X1]");
+  });
+  it("does not split on a slash inside an act name", () => {
+    const p = parseAssociatedActs("DJ X [AC/DC • Y]");
+    expect(p.acts).toEqual(["AC/DC", "Y"]);
+    expect(parseAssociatedActs("DJ X [AC/DC]").acts).toEqual(["AC/DC"]);
+    expect(shortenAssociatedActs("DJ X [AC/DC]")).toBe("DJ X [AC/DC]");
+    expect(shortenAssociatedActs("DJ X [AC/DC • Y • Z]")).toBe("DJ X [AC/DC (+2 more)]");
+    expect(parseAssociatedActs("WOODZ [UNIQ / X1]").acts).toEqual(["UNIQ / X1"]);
   });
   it("ignores empty segments and non-trailing brackets", () => {
-    expect(parseAssociatedActs("A [B / ]").acts).toEqual(["B"]);
+    expect(parseAssociatedActs("A [B • ]").acts).toEqual(["B"]);
     expect(parseAssociatedActs("A [B] C").acts).toEqual([]);
     expect(parseAssociatedActs("ALL(H)OURS").acts).toEqual([]);
-    expect(parseAssociatedActs("A [B [C / D]]").acts).toEqual([]);
+    expect(parseAssociatedActs("A [B [C • D]]").acts).toEqual([]);
     expect(parseAssociatedActs("A [ ]").acts).toEqual([]);
-    expect(parseAssociatedActs("A [B] [C / D]")).toEqual({ base: "A [B]", acts: ["C", "D"], raw: "[C / D]" });
+    expect(parseAssociatedActs("A [B] [C • D]")).toEqual({ base: "A [B]", acts: ["C", "D"], raw: "[C • D]" });
   });
   it("is linear on whitespace-heavy input", () => {
     const t = Date.now();
-    const r = parseAssociatedActs("a" + " ".repeat(200000) + "[b / c]");
+    const r = parseAssociatedActs("a" + " ".repeat(200000) + "[b • c]");
     expect(r.acts).toEqual(["b", "c"]);
     parseAssociatedActs("a" + " ".repeat(200000) + "]");
     expect(Date.now() - t).toBeLessThan(2000);
@@ -48,15 +56,15 @@ describe("formatMoreActs / shortenAssociatedActs", () => {
     expect(shortenAssociatedActs("JISOO [BLACKPINK]")).toBe("JISOO [BLACKPINK]");
   });
   it("shows the first act and a +N more note when there are several", () => {
-    expect(shortenAssociatedActs("WOODZ [UNIQ / X1]")).toBe("WOODZ [UNIQ (+1 more)]");
-    expect(shortenAssociatedActs("Bae Jin Young [Wanna One / CIX / Y / Z]")).toBe("Bae Jin Young [Wanna One (+3 more)]");
+    expect(shortenAssociatedActs("WOODZ [UNIQ • X1]")).toBe("WOODZ [UNIQ (+1 more)]");
+    expect(shortenAssociatedActs("Bae Jin Young [Wanna One • CIX • Y • Z]")).toBe("Bae Jin Young [Wanna One (+3 more)]");
   });
   it("handles a name that is only a bracket", () => {
-    expect(shortenAssociatedActs("[A / B]")).toBe("[A (+1 more)]");
+    expect(shortenAssociatedActs("[A • B]")).toBe("[A (+1 more)]");
   });
   it("co-artist label shortens each credited name", () => {
     const mk = (id: string, name: string) => ({ id, name, logoUrl: "", artistType: "boy_group" as const, generation: 1 });
-    expect(formatCoArtistLabel([mk("a", "WOODZ [UNIQ / X1]"), mk("b", "aespa")])).toBe("WOODZ [UNIQ (+1 more)] • aespa");
+    expect(formatCoArtistLabel([mk("a", "WOODZ [UNIQ • X1]"), mk("b", "aespa")])).toBe("WOODZ [UNIQ (+1 more)] • aespa");
   });
 });
 
@@ -81,14 +89,33 @@ describe("artist detail header", () => {
   afterEach(() => { document.body.removeChild(container); });
 
   it("multi-act: name (korean) on line one, full list on its own line", () => {
-    const a = artist("woodz", "WOODZ [UNIQ / X1]", "조승연");
+    const a = artist("woodz", "WOODZ [UNIQ • X1]", "조승연");
     const t = new ArtistTimeline();
     t.mount(container, store([a]), "woodz");
     const name = container.querySelector(".artist-timeline__name")!;
     const acts = name.querySelector(".artist-timeline__acts");
-    expect(acts?.textContent).toBe("[UNIQ / X1]");
+    expect(acts?.textContent).toBe("[UNIQ • X1]");
     const first = Array.from(name.childNodes).filter(n => n !== acts).map(n => n.textContent).join("");
     expect(first).toBe("WOODZ (조승연)");
+    expect(name.textContent).toBe("WOODZ (조승연)[UNIQ • X1]");
+    t.unmount();
+  });
+  it("single act with native name: native goes between name and bracket, one line", () => {
+    const a = artist("kd2", "KANGDANIEL [Wanna One]", "강의건");
+    const t = new ArtistTimeline();
+    t.mount(container, store([a]), "kd2");
+    const name = container.querySelector(".artist-timeline__name")!;
+    expect(name.textContent).toBe("KANGDANIEL (강의건) [Wanna One]");
+    expect(name.querySelector(".artist-timeline__acts")).toBeNull();
+    t.unmount();
+  });
+  it("multi-act without native name: name on line one, list below", () => {
+    const a = artist("w2", "WOODZ [UNIQ • X1]");
+    const t = new ArtistTimeline();
+    t.mount(container, store([a]), "w2");
+    const name = container.querySelector(".artist-timeline__name")!;
+    expect(name.querySelector(".artist-timeline__acts")?.textContent).toBe("[UNIQ • X1]");
+    expect(name.firstChild?.textContent).toBe("WOODZ");
     t.unmount();
   });
   it("single act stays inline and unchanged", () => {
@@ -106,12 +133,12 @@ describe("yearly view bar label", () => {
   it("shortens a multi-act name but keeps the full name in a title", () => {
     const c = document.createElement("div");
     document.body.appendChild(c);
-    const a = artist("woodz", "WOODZ [UNIQ / X1]");
+    const a = artist("woodz", "WOODZ [UNIQ • X1]");
     const v = new YearlyView();
     v.mount(c, store([a]));
     const el = c.querySelector(".yearly-view__name") as HTMLElement | null;
     expect(el?.textContent).toBe("WOODZ [UNIQ (+1 more)]");
-    expect(el?.title).toBe("WOODZ [UNIQ / X1]");
+    expect(el?.title).toBe("WOODZ [UNIQ • X1]");
     v.unmount();
     document.body.removeChild(c);
   });

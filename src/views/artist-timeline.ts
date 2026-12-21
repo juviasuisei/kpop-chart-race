@@ -201,11 +201,13 @@ export class ArtistTimeline {
     // Name
     const name = document.createElement("div");
     name.className = "artist-timeline__name";
-    // With more than one associated act the [list] goes on its own line so a
-    // long list cannot wrap against the name and (Korean name).
+    // Order is always "Name (native) [acts]". With more than one associated
+    // act the [list] moves to its own line so a long list cannot wrap against
+    // the name and native name.
     const parsed = parseAssociatedActs(artist.name);
     const splitActs = parsed.acts.length > 1;
-    const primary = splitActs ? parsed.base : artist.name;
+    const singleAct = parsed.acts.length === 1;
+    const primary = splitActs || (singleAct && artist.koreanName) ? parsed.base : artist.name;
     if (artist.koreanName) {
       const eng = document.createElement("span");
       eng.textContent = primary;
@@ -214,6 +216,7 @@ export class ArtistTimeline {
       kr.className = "artist-timeline__name-kr";
       kr.textContent = ` (${artist.koreanName})`;
       name.appendChild(kr);
+      if (singleAct) name.appendChild(document.createTextNode(` ${parsed.raw}`));
     } else {
       name.appendChild(document.createTextNode(primary));
     }

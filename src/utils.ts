@@ -276,7 +276,7 @@ export function formatLineStats(value: number, wins: number): string {
     : `${value.toLocaleString()}`;
 }
 
-/** Parsed "Name [Act A / Act B]" artist name. `raw` is the bracket text as written. */
+/** Parsed "Name [Act A \u2022 Act B]" artist name. `raw` is the bracket text as written. */
 export interface AssociatedActs {
   base: string;
   acts: string[];
@@ -285,7 +285,7 @@ export interface AssociatedActs {
 
 /**
  * Split a trailing "[Act A / Act B]" off an artist name. The bracket must be
- * the last thing in the name; acts are separated by "/". A name with no
+ * the last thing in the name; acts are separated by a bullet (U+2022); a "/" inside an act name is not a separator. A name with no
  * trailing bracket returns no acts.
  */
 export function parseAssociatedActs(name: string): AssociatedActs {
@@ -296,7 +296,7 @@ export function parseAssociatedActs(name: string): AssociatedActs {
   if (open < 0) return none;
   const inner = trimmed.slice(open + 1, -1);
   if (inner.includes("]")) return none;
-  const acts = inner.split("/").map((s) => s.trim()).filter((s) => s.length > 0);
+  const acts = inner.split("\u2022").map((s) => s.trim()).filter((s) => s.length > 0);
   if (acts.length === 0) return none;
   return { base: trimmed.slice(0, open).trimEnd(), acts, raw: trimmed.slice(open) };
 }

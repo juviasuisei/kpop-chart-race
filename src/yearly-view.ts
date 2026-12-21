@@ -8,7 +8,7 @@
 import type { DataStore, ResolvedArtist } from "./models.ts";
 import { ARTIST_TYPE_COLORS } from "./colors.ts";
 import { resolveArtists } from "./co-artist-resolver.ts";
-import { generateFallbackLogoDataUri, competitionRanks, formatWinCount } from "./utils.ts";
+import { generateFallbackLogoDataUri, competitionRanks, formatWinCount, shortenAssociatedActs } from "./utils.ts";
 import { isNewTabIntent } from "./url-state.ts";
 
 interface YearlyArtistEntry {
@@ -294,7 +294,7 @@ export class YearlyView {
           const logo = document.createElement("img");
           logo.className = "yearly-treemap__logo";
           logo.src = entry.logoUrl;
-          logo.alt = entry.name;
+          logo.alt = shortenAssociatedActs(entry.name);
           logo.onerror = () => {
             const artist = this.dataStore?.artists.get(entry.artistId);
             logo.src = generateFallbackLogoDataUri(artist?.koreanName ?? entry.name);
@@ -304,10 +304,10 @@ export class YearlyView {
           // Tooltip on hover
           const rank = ranks[i];
           const tooltipText = this.metric === "wins"
-            ? `#${rank} · ${entry.name} · ${formatWinCount(entry.wins)}`
+            ? `#${rank} · ${shortenAssociatedActs(entry.name)} · ${formatWinCount(entry.wins)}`
             : this.metric === "appearances"
-            ? `#${rank} · ${entry.name} · ${entry.appearances} chart ${entry.appearances === 1 ? "entry" : "entries"}`
-            : `#${rank} · ${entry.name} · ${entry.points.toLocaleString()} pts`;
+            ? `#${rank} · ${shortenAssociatedActs(entry.name)} · ${entry.appearances} chart ${entry.appearances === 1 ? "entry" : "entries"}`
+            : `#${rank} · ${shortenAssociatedActs(entry.name)} · ${entry.points.toLocaleString()} pts`;
 
           // A plain click navigates in place; modifier/middle clicks fall
           // through to the browser via the real href.
@@ -447,7 +447,7 @@ export class YearlyView {
 
           // Tooltip on hover: shows release info
           const rank = ranks[i];
-          const artistLabel = entry.coArtists.map(a => a.name).join(" • ");
+          const artistLabel = entry.coArtists.map(a => shortenAssociatedActs(a.name)).join(" • ");
           const tooltipText = this.metric === "wins"
             ? `#${rank} · ${entry.title} · ${artistLabel} · ${formatWinCount(entry.wins)}`
             : this.metric === "appearances"
@@ -745,7 +745,7 @@ export class YearlyView {
         }
 
         const logoUrls = resolved.map(a => a.logoUrl);
-        const artistNames = resolved.map(a => a.name);
+        const artistNames = resolved.map(a => shortenAssociatedActs(a.name));
 
         entries.push({
           releaseKey: `${artistId}::${release.id}`,
@@ -963,7 +963,8 @@ export class YearlyView {
       // Put name and stats inside initially — overflow check happens after layout
       const name = document.createElement("span");
       name.className = "yearly-view__name";
-      name.textContent = entry.name;
+      name.textContent = shortenAssociatedActs(entry.name);
+      name.title = entry.name;
       bar.appendChild(name);
 
       const stats = document.createElement("span");

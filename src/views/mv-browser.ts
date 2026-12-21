@@ -14,6 +14,7 @@
 
 import type { DataStore, ParsedArtist, ParsedRelease } from "../models.ts";
 import { isNewTabIntent } from "../url-state.ts";
+import { shortenAssociatedActs } from "../utils.ts";
 
 /** A single music video, resolved for display. */
 interface MvItem {
@@ -307,11 +308,13 @@ export class MvBrowser {
 
     for (let a = 0; a < item.artistIds.length; a++) {
       const aId = item.artistIds[a];
-      const aName = this.dataStore?.artists.get(aId)?.name ?? aId;
+      const fullName = this.dataStore?.artists.get(aId)?.name ?? aId;
+      const aName = shortenAssociatedActs(fullName);
 
       const artistLink = document.createElement("a");
       artistLink.className = "mv-card__artist-link";
       artistLink.textContent = aName;
+      artistLink.title = fullName;
       artistLink.href = this.artistUrl ? this.artistUrl(aId) : "#";
       artistLink.addEventListener("click", (e) => {
         // Let modifier/middle clicks open the real href in a new tab; only

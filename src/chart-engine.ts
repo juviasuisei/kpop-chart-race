@@ -6,7 +6,7 @@
 import type { DailyValueEntry, FilterState } from "./types.ts";
 import type { DataStore, ParsedArtist, ChartSnapshot, RankedEntry, FeaturedReleaseInfo } from "./models.ts";
 import { resolveArtists } from "./co-artist-resolver.ts";
-import { toRomanNumeral } from "./utils.ts";
+import { toRomanNumeral, shortenAssociatedActs } from "./utils.ts";
 
 /**
  * Compute the daily performance value for an artist on a given date.
@@ -330,7 +330,7 @@ export function computeSnapshot(
 
     unsorted.push({
       artistId,
-      artistName: artist.name,
+      artistName: shortenAssociatedActs(artist.name),
       artistType: artist.artistType,
       generation: artist.generation,
       logoUrl: artist.logoUrl,
@@ -471,7 +471,7 @@ export function computeSnapshotSongs(
         rank: 0,
         previousRank,
         featuredRelease: { releaseId: release.id, title: coArtists.map(a => {
-          return `${a.name} ${toRomanNumeral(a.generation)}`;
+          return `${shortenAssociatedActs(a.name)} ${toRomanNumeral(a.generation)}`;
         }).join(' • ') },
         isGoalpost: false,
         releaseKey,

@@ -5,7 +5,7 @@
  */
 
 import type { DataStore, ParsedArtist, ParsedRelease } from "../models.ts";
-import { competitionRanks, formatWinCount } from "../utils.ts";
+import { competitionRanks, formatWinCount, shortenAssociatedActs } from "../utils.ts";
 import { isNewTabIntent } from "../url-state.ts";
 
 /**
@@ -253,7 +253,7 @@ export class EpisodeBrowser {
     // Resolve display name for the combined artists (Oxford comma)
     const artistNames = release.artistIds.map(id => {
       const a = this.dataStore?.artists.get(id);
-      return a?.name ?? id;
+      return a ? shortenAssociatedActs(a.name) : id;
     });
     const displayName = formatOxfordComma(artistNames);
 
@@ -479,11 +479,13 @@ export class EpisodeBrowser {
       // Render each credited artist as a separate clickable link with Oxford comma
       for (let a = 0; a < entry.artistIds.length; a++) {
         const aId = entry.artistIds[a];
-        const aName = this.dataStore?.artists.get(aId)?.name ?? aId;
+        const fullName = this.dataStore?.artists.get(aId)?.name ?? aId;
+        const aName = shortenAssociatedActs(fullName);
 
         const artistLink = document.createElement("a");
         artistLink.className = "episode-card__artist-link";
         artistLink.textContent = aName;
+        artistLink.title = fullName;
         artistLink.href = this.artistUrl ? this.artistUrl(aId) : "#";
         artistLink.addEventListener("click", (e) => {
           // Let the browser handle modifier/middle clicks natively (open in a

@@ -593,6 +593,38 @@ describe("ArtistTimeline — album release labels", () => {
     timeline.unmount();
   });
 
+  it('labels a multi-artist release as "COLLABORATION" over DEBUT, SINGLE and COMEBACK', () => {
+    const a = artistWithReleases();
+    a.albumReleases = [
+      { date: "2020-11-17", appleMusicUrl: "https://music.apple.com/debut", isSingle: true, artistIds: ["aespa", "x"] },
+      { date: "2022-05-02", appleMusicUrl: "https://music.apple.com/single", isSingle: true, artistIds: ["aespa", "x"] },
+      { date: "2023-05-08", appleMusicUrl: "https://music.apple.com/album", isSingle: false, artistIds: ["aespa", "x", "y"] },
+    ];
+    const ds = createMockDataStore(new Map([["aespa", a]]));
+    const timeline = new ArtistTimeline();
+    timeline.mount(container, ds, "aespa");
+
+    expect(labelForDate("debut")).toBe("COLLABORATION");
+    expect(labelForDate("single")).toBe("COLLABORATION");
+    expect(labelForDate("album")).toBe("COLLABORATION");
+
+    timeline.unmount();
+  });
+
+  it("keeps solo releases unchanged next to a collaboration", () => {
+    const a = artistWithReleases();
+    a.albumReleases[2] = { ...a.albumReleases[2], artistIds: ["aespa", "x"] };
+    const ds = createMockDataStore(new Map([["aespa", a]]));
+    const timeline = new ArtistTimeline();
+    timeline.mount(container, ds, "aespa");
+
+    expect(labelForDate("debut")).toBe("DEBUT");
+    expect(labelForDate("single")).toBe("SINGLE");
+    expect(labelForDate("album")).toBe("COLLABORATION");
+
+    timeline.unmount();
+  });
+
   it('labels a non-debut, non-single release as "COMEBACK"', () => {
     const artists = new Map([["aespa", artistWithReleases()]]);
     const ds = createMockDataStore(artists);

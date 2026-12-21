@@ -2476,6 +2476,13 @@ body {
   color: #213547;
 }
 
+.artist-timeline__acts {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #555;
+  overflow-wrap: anywhere;
+}
+
 .artist-timeline__name-kr {
   font-size: 1.2rem;
   font-weight: 400;

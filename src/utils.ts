@@ -275,3 +275,46 @@ export function formatLineStats(value: number, wins: number): string {
     ? `${value.toLocaleString()} \u00B7 ${formatWinCount(wins)}`
     : `${value.toLocaleString()}`;
 }
+
+/** Parsed "Name [Act A \u2022 Act B]" artist name. `raw` is the bracket text as written. */
+export interface AssociatedActs {
+  base: string;
+  acts: string[];
+  raw: string;
+}
+
+/**
+ * Split a trailing "[Act A \u2022 Act B]" off an artist name. The bracket must
+ * be the last thing in the name; acts are separated by a bullet (U+2022); a
+ * "/" inside an act name is not a separator. A name with no trailing bracket
+ * returns no acts.
+ */
+export function parseAssociatedActs(name: string): AssociatedActs {
+  const none: AssociatedActs = { base: name, acts: [], raw: "" };
+  const trimmed = name.trimEnd();
+  if (!trimmed.endsWith("]")) return none;
+  const open = trimmed.lastIndexOf("[");
+  if (open < 0) return none;
+  const inner = trimmed.slice(open + 1, -1);
+  if (inner.includes("]")) return none;
+  const acts = inner.split("\u2022").map((s) => s.trim()).filter((s) => s.length > 0);
+  if (acts.length === 0) return none;
+  return { base: trimmed.slice(0, open).trimEnd(), acts, raw: trimmed.slice(open) };
+}
+
+/** "+1 more", "+3 more": the remainder note for a shortened act list. */
+export function formatMoreActs(remaining: number): string {
+  return `+${remaining} more`;
+}
+
+/**
+ * Compact display name for every view except the artist detail page:
+ * with more than one associated act, "Name [First (+N more)]". Names with
+ * zero or one act are returned unchanged.
+ */
+export function shortenAssociatedActs(name: string): string {
+  const { base, acts } = parseAssociatedActs(name);
+  if (acts.length < 2) return name;
+  const bracket = `[${acts[0]} (${formatMoreActs(acts.length - 1)})]`;
+  return base ? `${base} ${bracket}` : bracket;
+}

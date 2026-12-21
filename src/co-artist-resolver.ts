@@ -6,6 +6,7 @@
  */
 
 import type { ParsedArtist, DataStore, ResolvedArtist } from './models.ts';
+import { shortenAssociatedActs } from './utils.ts';
 
 // Re-export ResolvedArtist for backward compatibility
 export type { ResolvedArtist } from './models.ts';
@@ -18,7 +19,7 @@ export type { ResolvedArtist } from './models.ts';
  * @returns Formatted label string, e.g., "BTS • aespa"
  */
 export function formatCoArtistLabel(artists: ResolvedArtist[]): string {
-  return artists.map((artist) => artist.name).join(' • ');
+  return artists.map((artist) => shortenAssociatedActs(artist.name)).join(' • ');
 }
 
 /**

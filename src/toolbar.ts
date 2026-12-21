@@ -8,6 +8,7 @@
 
 import type { EventBus } from "./event-bus.ts";
 import type { FilterStateManager } from "./filter-state-manager.ts";
+import { shortenAssociatedActs } from "./utils.ts";
 
 /** Human-readable labels for chart sources */
 const SOURCE_OPTIONS: { value: string; label: string }[] = [
@@ -285,7 +286,7 @@ export class Toolbar {
         this.artistTriggerEl.textContent = "All Artists";
       } else {
         const artist = this.artists.find(a => a.id === state.artist);
-        if (artist) this.artistTriggerEl.textContent = artist.name;
+        if (artist) this.artistTriggerEl.textContent = shortenAssociatedActs(artist.name);
       }
     }
   }
@@ -544,7 +545,7 @@ export class Toolbar {
     }
 
     // Build list of selectable entries (artists only, "All Artists" is pinned above)
-    const entries: { id: string; label: string }[] = filteredArtists.map(a => ({ id: a.id, label: a.name }));
+    const entries: { id: string; label: string; full: string }[] = filteredArtists.map(a => ({ id: a.id, label: shortenAssociatedActs(a.name), full: a.name }));
 
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i];
@@ -557,6 +558,7 @@ export class Toolbar {
         item.classList.add("toolbar__artist-item--highlighted");
       }
       item.textContent = entry.label;
+      item.title = entry.full;
       item.addEventListener("click", () => {
         this.selectArtistEntry(entry.id, entry.label);
       });

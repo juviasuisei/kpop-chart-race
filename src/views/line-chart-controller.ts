@@ -24,7 +24,7 @@ import type { EventBus } from "../event-bus.ts";
 import type { DataStore } from "../models.ts";
 import type { FilterState } from "../types.ts";
 import { rankLabelCandidates, lastActivityAtOrBefore, buildWinnersByDate } from "../label-priority.ts";
-import { formatLineStats } from "../utils.ts";
+import { formatLineStats, shortenAssociatedActs } from "../utils.ts";
 import type { SerializedLineData, FrameResultMessage, Viewport, VisibilityParams, LineDrawCommand, PixelPoint } from "../worker/messages.ts";
 
 /**
@@ -186,7 +186,7 @@ export class LineChartController {
   };
 
   /** Map of lineId → metadata for tooltips and selection */
-  private lineMetadata = new Map<string, { label: string; artistId: string; releaseId?: string }>();
+  private lineMetadata = new Map<string, { label: string; fullLabel?: string; artistId: string; releaseId?: string }>();
 
   /** Animation frame request ID */
   private rafId: number | null = null;
@@ -526,10 +526,10 @@ export class LineChartController {
     return this.lineMetadata.get(lineId);
   }
 
-  getAllLines(): { lineId: string; label: string }[] {
-    const results: { lineId: string; label: string }[] = [];
+  getAllLines(): { lineId: string; label: string; fullLabel?: string }[] {
+    const results: { lineId: string; label: string; fullLabel?: string }[] = [];
     for (const [lineId, meta] of this.lineMetadata) {
-      results.push({ lineId, label: meta.label });
+      results.push({ lineId, label: meta.label, fullLabel: meta.fullLabel });
     }
     return results;
   }
@@ -626,12 +626,14 @@ export class LineChartController {
           // Build label with all credited artist names (Oxford comma)
           const artistNames = release.artistIds.map(id => {
             const a = dataStore.artists.get(id);
-            return a?.name ?? id;
+            return a ? shortenAssociatedActs(a.name) : id;
           });
           const artistLabel = formatOxfordComma(artistNames);
+          const fullArtistLabel = formatOxfordComma(release.artistIds.map(id => dataStore.artists.get(id)?.name ?? id));
           const label = `${release.title} \u2014 ${artistLabel}`;
+          const fullLabel = `${release.title} \u2014 ${fullArtistLabel}`;
           serialized.push({ lineId, label, color, changePoints: series.toArray(), artistId: release.artistIds[0] });
-          this.lineMetadata.set(lineId, { label, artistId: release.artistIds[0], releaseId: release.id });
+          this.lineMetadata.set(lineId, { label, fullLabel, artistId: release.artistIds[0], releaseId: release.id });
         }
       }
     } else {
@@ -665,9 +667,9 @@ export class LineChartController {
         if (merged.length === 0) continue;
 
         const lineId = artist.id;
-        const label = artist.name;
+        const label = shortenAssociatedActs(artist.name);
         serialized.push({ lineId, label, color, changePoints: merged.toArray(), artistId: artist.id });
-        this.lineMetadata.set(lineId, { label, artistId: artist.id });
+        this.lineMetadata.set(lineId, { label, fullLabel: artist.name, artistId: artist.id });
       }
     }
 
@@ -953,7 +955,7 @@ export class LineChartController {
           ),
           artistId,
           title: (meta && this.getReleaseTitleFromMeta(meta)) ?? meta?.label ?? cmd.lineId,
-          artistName: this.dataStore?.artists.get(artistId)?.name ?? "",
+          artistName: shortenAssociatedActs(this.dataStore?.artists.get(artistId)?.name ?? ""),
         };
       });
     // Rule 5: an artist's songs summed as of now. Sums every line in the
@@ -2048,7 +2050,7 @@ export class LineChartController {
 
     this.tooltip?.show({
       label: meta.label,
-      artistName: artist?.name ?? meta.label,
+      artistName: artist ? shortenAssociatedActs(artist.name) : meta.label,
       songTitle: meta.releaseId ? this.getReleaseTitleFromMeta(meta) : undefined,
       color,
       artistTypeLabel,

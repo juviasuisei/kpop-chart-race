@@ -8,6 +8,8 @@
 export interface SearchItem {
   lineId: string;
   label: string;
+  /** Untruncated label, matched against the query and shown as a tooltip. */
+  fullLabel?: string;
 }
 
 export class SearchOverlay {
@@ -116,7 +118,7 @@ export class SearchOverlay {
       this.filteredItems = [];
     } else {
       this.filteredItems = this.items
-        .filter(item => item.label.toLowerCase().includes(query))
+        .filter(item => (item.fullLabel ?? item.label).toLowerCase().includes(query))
         .slice(0, 20); // Cap at 20 results
     }
 
@@ -180,6 +182,7 @@ export class SearchOverlay {
       el.className = "line-chart-search__item";
       el.setAttribute("role", "option");
       el.textContent = item.label;
+      if (item.fullLabel && item.fullLabel !== item.label) el.title = item.fullLabel;
 
       if (i === this.selectedIndex) {
         el.classList.add("line-chart-search__item--active");

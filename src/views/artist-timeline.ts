@@ -5,7 +5,7 @@
 
 import type { DataStore, ParsedArtist } from "../models.ts";
 import { ARTIST_TYPE_COLORS } from "../colors.ts";
-import { generateFallbackLogoDataUri, formatWinCount } from "../utils.ts";
+import { generateFallbackLogoDataUri, formatWinCount, parseAssociatedActs } from "../utils.ts";
 import { isNewTabIntent } from "../url-state.ts";
 import { getWinningReleaseOnShow } from "../chart-engine.ts";
 import { createTrophyRow, deriveTrophies } from "./artist-trophies.ts";
@@ -216,16 +216,30 @@ export class ArtistTimeline {
     // Name
     const name = document.createElement("div");
     name.className = "artist-timeline__name";
+    // Order is always "Name (native) [acts]". With more than one associated
+    // act the [list] moves to its own line so a long list cannot wrap against
+    // the name and native name.
+    const parsed = parseAssociatedActs(artist.name);
+    const splitActs = parsed.acts.length > 1;
+    const singleAct = parsed.acts.length === 1;
+    const primary = splitActs || (singleAct && artist.koreanName) ? parsed.base : artist.name;
     if (artist.koreanName) {
       const eng = document.createElement("span");
-      eng.textContent = artist.name;
+      eng.textContent = primary;
       name.appendChild(eng);
       const kr = document.createElement("span");
       kr.className = "artist-timeline__name-kr";
-      kr.textContent = ` (${artist.koreanName})`;
+      kr.textContent = `${primary ? " " : ""}(${artist.koreanName})`;
       name.appendChild(kr);
+      if (singleAct) name.appendChild(document.createTextNode(` ${parsed.raw}`));
     } else {
-      name.textContent = artist.name;
+      name.appendChild(document.createTextNode(primary));
+    }
+    if (splitActs) {
+      const acts = document.createElement("div");
+      acts.className = "artist-timeline__acts";
+      acts.textContent = parsed.raw;
+      name.appendChild(acts);
     }
     header.appendChild(name);
 

@@ -76,11 +76,26 @@ interface AlbumReleaseEntry {
   type: "album-release";
   isSingle: boolean;
   appleMusicUrl: string;
-  /** Display label: "DEBUT" | "SINGLE" | "COMEBACK". */
+  /** Display label: "COLLABORATION" | "DEBUT" | "SINGLE" | "COMEBACK". */
   label: string;
 }
 
 type TimelineEntry = MergedShowEntry | EmbedEntry | AlbumReleaseEntry;
+
+/**
+ * Label precedence: a release credited to more than one artist is a
+ * COLLABORATION; otherwise a release on the artist's debut date is the DEBUT,
+ * a single is a SINGLE and anything else is a COMEBACK.
+ */
+export function albumReleaseLabel(
+  release: { date: string; isSingle: boolean; artistIds: string[] },
+  debut?: string,
+): string {
+  if (new Set(release.artistIds).size > 1) return "COLLABORATION";
+  if (debut && release.date === debut) return "DEBUT";
+  if (release.isSingle) return "SINGLE";
+  return "COMEBACK";
+}
 
 export class ArtistTimeline {
   private container: HTMLElement | null = null;
@@ -398,16 +413,7 @@ export class ArtistTimeline {
     for (const albumRelease of artist.albumReleases) {
       const date = albumRelease.date;
       if (!dateMap.has(date)) dateMap.set(date, []);
-      // Label precedence: a release on the artist's debut date is the DEBUT;
-      // otherwise a single is a SINGLE and anything else is a COMEBACK.
-      let label: string;
-      if (artist.debut && albumRelease.date === artist.debut) {
-        label = "DEBUT";
-      } else if (albumRelease.isSingle) {
-        label = "SINGLE";
-      } else {
-        label = "COMEBACK";
-      }
+      const label = albumReleaseLabel(albumRelease, artist.debut);
       dateMap.get(date)!.push({
         type: "album-release",
         isSingle: albumRelease.isSingle,

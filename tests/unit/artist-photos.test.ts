@@ -33,3 +33,15 @@ describe('createArtistPhotoIndex', () => {
     expect(idx.urlFor('constructor', 2026)).toBeNull();
   });
 });
+
+import { photoKeyFor } from '../../src/artist-photos.ts';
+
+describe('photoKeyFor', () => {
+  it('uses the logo file name, not the artist id', () => {
+    expect(photoKeyFor({ id: 'yena-izone', logoUrl: 'assets/logos/izone_yena.svg' })).toBe('izone_yena');
+  });
+  it('falls back to the id when the logo URL has another shape', () => {
+    expect(photoKeyFor({ id: 'bts', logoUrl: 'data:image/svg+xml;base64,AAAA' })).toBe('bts');
+    expect(photoKeyFor({ id: 'bts' })).toBe('bts');
+  });
+});

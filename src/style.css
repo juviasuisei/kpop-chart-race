@@ -1184,7 +1184,13 @@ body {
   max-width: none;
 }
 
-.yearly-view__faces + .yearly-view__stats {
+.yearly-view__faces[hidden] {
+  display: none;
+}
+
+/* The faces already push the label right (margin-left: auto); a second auto
+   margin would split the free space between them. */
+.yearly-view__faces:not([hidden]) + .yearly-view__stats {
   margin-left: 0;
 }
 

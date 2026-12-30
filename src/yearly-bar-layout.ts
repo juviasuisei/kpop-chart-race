@@ -11,8 +11,6 @@
 
 /** Bar horizontal padding (6px each side), matches .yearly-view__bar. */
 export const BAR_PADDING_X = 12;
-/** Photos are scaled to the bar height minus this many px (gap at the top). */
-export const PHOTO_TOP_GAP_PX = 2;
 /** Narrowest slice of the photo strip worth showing; below this it is hidden. */
 export const MIN_VISIBLE_FACES_PX = 24;
 
@@ -34,11 +32,6 @@ export interface BarPlan {
   showFaces: boolean;
   /** Width of the photo strip inside the bar (clipped to the room left), 0 when hidden. */
   facesWidth: number;
-}
-
-/** Photo height for a bar of the given height: bar height - 2px. */
-export function photoHeightFor(barHeight: number): number {
-  return Math.max(0, barHeight - PHOTO_TOP_GAP_PX);
 }
 
 function ladder(m: BarMetrics, facesW: number, forceNameOutside: boolean): { nameOutside: boolean; statsOutside: boolean } {

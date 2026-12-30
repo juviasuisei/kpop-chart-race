@@ -11,7 +11,7 @@ import { resolveArtists } from "./co-artist-resolver.ts";
 import { generateFallbackLogoDataUri, competitionRanks, formatWinCount, shortenAssociatedActs } from "./utils.ts";
 import { isNewTabIntent } from "./url-state.ts";
 import artistPhotoFiles from "virtual:artist-photo-files";
-import { createArtistPhotoIndex, type ArtistPhotoIndex } from "./artist-photos.ts";
+import { createArtistPhotoIndex, photoKeyFor, type ArtistPhotoIndex } from "./artist-photos.ts";
 import { planCellLayout, type BarMetrics } from "./yearly-bar-layout.ts";
 
 interface YearlyArtistEntry {
@@ -565,7 +565,7 @@ export class YearlyView {
       name.textContent = labelText;
       bar.appendChild(name);
 
-      const songFaces = this.buildFaces(entry.coArtists.map(a => a.id), year, requestLayout);
+      const songFaces = this.buildFaces(entry.coArtists, year, requestLayout);
       if (songFaces) bar.appendChild(songFaces);
 
       const statsText = this.formatStatsText(entry);
@@ -595,9 +595,13 @@ export class YearlyView {
    * missing photo leaves no element, no broken-image icon and no gap. A
    * photo that fails to load is removed again.
    */
-  private buildFaces(artistIds: readonly string[], year: YearOrAllTime, onChange: () => void): HTMLElement | null {
-    const urls = artistIds
-      .map(id => this.photoIndex.urlFor(id, year))
+  private buildFaces(
+    artists: readonly { id: string; logoUrl?: string }[],
+    year: YearOrAllTime,
+    onChange: () => void,
+  ): HTMLElement | null {
+    const urls = artists
+      .map(a => this.photoIndex.urlFor(photoKeyFor(a), year))
       .filter((u): u is string => u !== null);
     if (urls.length === 0) return null;
     const faces = document.createElement("span");
@@ -627,7 +631,7 @@ export class YearlyView {
    */
   private makeLayoutScheduler(barsContainer: HTMLElement): () => void {
     let queued = false;
-    return () => {
+    const schedule = () => {
       if (queued) return;
       queued = true;
       requestAnimationFrame(() => {
@@ -635,6 +639,18 @@ export class YearlyView {
         if (barsContainer.isConnected) this.layoutBars(barsContainer);
       });
     };
+    // Bar widths are percentages, so a resize changes what fits. The layout
+    // pass never changes the container's own size, so this cannot loop.
+    if (typeof ResizeObserver !== "undefined") {
+      let lastWidth = -1;
+      new ResizeObserver(entries => {
+        const w = entries[0]?.contentRect.width ?? 0;
+        if (w === lastWidth) return;
+        lastWidth = w;
+        schedule();
+      }).observe(barsContainer);
+    }
+    return schedule;
   }
 
   /**
@@ -675,7 +691,7 @@ export class YearlyView {
       // Reset to "everything inside" in display order.
       track.querySelector(".yearly-view__overflow-text")?.remove();
       if (faces) {
-        faces.style.display = "";
+        faces.hidden = false;
         faces.style.width = "";
       }
       bar.append(logo, name, ...(faces ? [faces] : []), stats);
@@ -696,7 +712,7 @@ export class YearlyView {
 
     parts.forEach((p, i) => {
       const plan = plans[i];
-      if (p.faces && !plan.showFaces) p.faces.style.display = "none";
+      if (p.faces && !plan.showFaces) p.faces.hidden = true;
       else if (p.faces && plan.facesWidth < metrics[i].facesW) p.faces.style.width = `${plan.facesWidth}px`;
       if (!plan.nameOutside && !plan.statsOutside) return;
 
@@ -1014,7 +1030,7 @@ export class YearlyView {
       name.title = entry.name;
       bar.appendChild(name);
 
-      const faces = this.buildFaces([entry.artistId], year, requestLayout);
+      const faces = this.buildFaces([{ id: entry.artistId, logoUrl: entry.logoUrl }], year, requestLayout);
       if (faces) bar.appendChild(faces);
 
       const stats = document.createElement("span");

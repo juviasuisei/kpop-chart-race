@@ -1602,3 +1602,87 @@ describe('YearlyView artist face photos', () => {
     expect(single?.textContent).toBe('1 entry');
   });
 });
+
+
+describe('YearlyView photo key and in-bar layout', () => {
+  let container: HTMLElement;
+  let view: YearlyView;
+  const v = (n: number) => ({ value: n, source: 'inkigayo', episode: 1 });
+  const flush = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const saved: Record<string, PropertyDescriptor | undefined> = {};
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    view = new YearlyView();
+  });
+  afterEach(() => {
+    view.unmount();
+    document.body.removeChild(container);
+    for (const [k, d] of Object.entries(saved)) {
+      if (d) Object.defineProperty(HTMLElement.prototype, k, d);
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[k];
+      delete saved[k];
+    }
+  });
+
+  // jsdom has no layout: give elements widths. Bar = 400px * its % width;
+  // logo 24px; name/stats 7px per character; photo strip 120px.
+  function stubLayout() {
+    for (const k of ['clientWidth', 'offsetWidth']) saved[k] = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k);
+    const width = (el: HTMLElement): number => {
+      if (el.classList.contains('yearly-view__bar')) return (parseFloat(el.style.width) / 100) * 400;
+      if (el.classList.contains('yearly-view__logo')) return 24;
+      if (el.classList.contains('yearly-view__faces')) return el.hidden ? 0 : el.style.width ? parseFloat(el.style.width) : 120;
+      if (el.classList.contains('yearly-view__name') || el.classList.contains('yearly-view__stats')) return (el.textContent ?? '').length * 7;
+      return 0;
+    };
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return width(this); } });
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return width(this); } });
+  }
+
+  it('finds the photo by the logo file name when it differs from the artist id', () => {
+    const a = createArtist('yena-izone', 'YENA [IZONE]', { '2026-03-01': v(100) });
+    a.logoUrl = 'assets/logos/izone_yena.svg';
+    view.photoIndex = createArtistPhotoIndex(['izone_yena_2026.png']);
+    view.mount(container, createDataStore([a]));
+    const img = container.querySelector('img.yearly-view__face');
+    expect(img?.getAttribute('src')).toBe('assets/artists/izone_yena_2026.png');
+  });
+
+  it('moves the name out first, then the label, and is stable across passes', async () => {
+    stubLayout();
+    // Widths: A 100% = 400px, B 50% = 200px, C 30% = 120px.
+    const artists = [
+      createArtist('a', 'Artist A', { '2026-03-01': v(1000) }),
+      createArtist('b', 'Artist B', { '2026-03-01': v(500) }),
+      createArtist('c', 'Artist C', { '2026-03-01': v(300) }),
+    ];
+    view.photoIndex = createArtistPhotoIndex(['a_2026.png', 'b_2026.png', 'c_2026.png']);
+    view.mount(container, createDataStore(artists));
+    await flush();
+    const rows = Array.from(container.querySelectorAll('.yearly-view__row'));
+    const state = () => rows.map(r => ({
+      nameOut: r.querySelector('.yearly-view__name--outside') !== null,
+      statsOut: r.querySelector('.yearly-view__overflow-stats') !== null,
+      facesHidden: (r.querySelector('.yearly-view__faces') as HTMLElement | null)?.hidden ?? null,
+      order: Array.from(r.querySelector('.yearly-view__bar')!.children).map(c => c.className.split(' ')[0]),
+    }));
+    const first = state();
+    // A: everything fits inside.
+    expect(first[0]).toEqual({ nameOut: false, statsOut: false, facesHidden: false,
+      order: ['yearly-view__logo', 'yearly-view__name', 'yearly-view__faces', 'yearly-view__stats'] });
+    // B: 188 inner; 24 + 56 + 120 + 35 > 188 -> name out; 24 + 120 + 35 = 179 fits -> label stays.
+    expect(first[1].nameOut).toBe(true);
+    expect(first[1].statsOut).toBe(false);
+    // C: 108 inner; 24 + 84 (clipped) -> label out too.
+    expect(first[2].nameOut).toBe(true);
+    expect(first[2].statsOut).toBe(true);
+    expect((rows[2].querySelector('.yearly-view__faces') as HTMLElement).style.width).toBe('84px');
+    // A photo load triggers another pass; the result must not change.
+    rows[0].querySelector('img')!.dispatchEvent(new Event('load'));
+    await flush();
+    expect(state()).toEqual(first);
+    expect(container.querySelectorAll('.yearly-view__overflow-text').length).toBe(2);
+  });
+});

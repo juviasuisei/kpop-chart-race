@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planBarLayout, planCellLayout, photoHeightFor, MIN_VISIBLE_FACES_PX, type BarMetrics } from '../../src/yearly-bar-layout.ts';
+import { planBarLayout, planCellLayout, MIN_VISIBLE_FACES_PX, type BarMetrics } from '../../src/yearly-bar-layout.ts';
 
 // inner width = barWidth - 12 (6px padding each side)
 const m = (over: Partial<BarMetrics>): BarMetrics => ({ barWidth: 412, logoW: 30, nameW: 100, statsW: 50, facesW: 0, ...over });
@@ -50,9 +50,3 @@ describe('planCellLayout', () => {
   });
 });
 
-describe('photoHeightFor', () => {
-  it('is the bar height minus 2px, never negative', () => {
-    expect(photoHeightFor(36)).toBe(34);
-    expect(photoHeightFor(1)).toBe(0);
-  });
-});

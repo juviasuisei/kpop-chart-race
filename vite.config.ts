@@ -1,5 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
-import { resolve } from 'path';
+import { relative, resolve, isAbsolute } from 'path';
 import { existsSync, readdirSync } from 'fs';
 
 const PHOTO_DIR = resolve(__dirname, 'public/assets/artists');
@@ -28,7 +28,8 @@ function artistPhotoFiles(): Plugin {
     configureServer(server) {
       server.watcher.add(PHOTO_DIR);
       const refresh = (file: string) => {
-        if (!file.startsWith(PHOTO_DIR)) return;
+        const rel = relative(PHOTO_DIR, file);
+        if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) return;
         const mod = server.moduleGraph.getModuleById(RESOLVED_ID);
         if (mod) server.moduleGraph.invalidateModule(mod);
         server.ws.send({ type: 'full-reload' });

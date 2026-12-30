@@ -24,12 +24,22 @@ export function parseArtistPhotoFile(file: string): ParsedArtistPhoto | null {
   return { artistId: m[1], year: Number(m[2]) };
 }
 
+/**
+ * The file key photos are named by: the same id the artist's logo uses, i.e.
+ * the basename of `assets/logos/<key>.svg`. Falls back to the artist id when
+ * the logo URL does not have that shape.
+ */
+export function photoKeyFor(artist: { id: string; logoUrl?: string }): string {
+  const m = /(?:^|\/)assets\/logos\/([^/]+)\.svg$/.exec(artist.logoUrl ?? "");
+  return m ? m[1] : artist.id;
+}
+
 export interface ArtistPhotoIndex {
   /**
    * URL of the artist's photo for `year` (exact match), or for "all-time" the
    * latest year available. null when there is no such photo.
    */
-  urlFor(artistId: string, year: number | "all-time"): string | null;
+  urlFor(photoKey: string, year: number | "all-time"): string | null;
 }
 
 export function createArtistPhotoIndex(files: readonly string[]): ArtistPhotoIndex {
@@ -43,8 +53,8 @@ export function createArtistPhotoIndex(files: readonly string[]): ArtistPhotoInd
     years.set(parsed.year, `${ARTIST_PHOTO_DIR}/${encodeURIComponent(file)}`);
   }
   return {
-    urlFor(artistId, year) {
-      const years = byArtist.get(artistId);
+    urlFor(photoKey, year) {
+      const years = byArtist.get(photoKey);
       if (!years) return null;
       if (year === "all-time") return years.get(Math.max(...years.keys())) ?? null;
       return years.get(year) ?? null;

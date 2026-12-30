@@ -55,6 +55,19 @@ describe('planBarLayout properties', () => {
       expect(used(m, p)).toBeLessThanOrEqual(Math.max(inner(m), 0));
     }));
   });
+  it('with a limited outside room, wide logos included, nothing inside is cut', () => {
+    const wideArb = fc.record({
+      barWidth: fc.integer({ min: 1, max: 600 }),
+      logoW: fc.integer({ min: 0, max: 200 }),
+      nameW: fc.integer({ min: 0, max: 200 }),
+      statsW: fc.integer({ min: 0, max: 80 }),
+      facesW: fc.integer({ min: 1, max: 600 }),
+      outsideRoom: fc.integer({ min: 0, max: 400 }),
+    });
+    fc.assert(fc.property(wideArb, m => {
+      expect(used(m, planBarLayout(m))).toBeLessThanOrEqual(Math.max(inner(m), 0));
+    }), { numRuns: 2000 });
+  });
   it('is monotone: a wider bar never moves more out', () => {
     fc.assert(fc.property(metricsArb, fc.integer({ min: 0, max: 300 }), (m, extra) => {
       const a = planBarLayout(m);

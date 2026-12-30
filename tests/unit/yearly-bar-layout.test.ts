@@ -51,6 +51,16 @@ describe('planBarLayout', () => {
     // Kept inside, a slice under 32px is hidden instead: inner 60 - logo 30 = 30.
     expect(planBarLayout(m({ barWidth: 72, facesW: 100, outsideRoom: 100 }))).toEqual(plan(true, true, false, false, 0));
   });
+  it('never keeps a logo wider than the bar inside when the outside room is short', () => {
+    // inner 40 < logo 60: no slice beside it, so this is the no-photos plan and the logo goes out
+    expect(planBarLayout(m({ barWidth: 52, logoW: 60, facesW: 200, outsideRoom: 50 }))).toEqual(plan(true, true, true, false, 0));
+  });
+  it('keeps name and number inside when the photos it gave up for are hidden', () => {
+    // inner 200: logo 170 + photos 100 > 200, outside text 202 > room 20, slice 30 < 32 hidden;
+    // without photos 170 + 10 + 10 fits, so nothing moves out
+    expect(planBarLayout(m({ barWidth: 212, logoW: 170, nameW: 10, statsW: 10, facesW: 100, outsideRoom: 20 })))
+      .toEqual(plan(false, false, false, false, 0));
+  });
   it('does nothing when there is no layout (width 0)', () => {
     expect(planBarLayout(m({ barWidth: 0, facesW: 300 }))).toEqual(plan(false, false, false, true, 300));
   });

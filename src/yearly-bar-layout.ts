@@ -78,11 +78,15 @@ export function planBarLayout(m: BarMetrics, forceNameOutside = false): BarPlan 
   }
   // Photos do not fit even with name and label out. When the logo cannot go
   // out without pushing the text past the row end, it stays and the strip is
-  // clipped to the room beside it (hidden below the minimum slice).
+  // clipped to the room beside it. If that slice is under the minimum, the
+  // photos are dropped and the bar is planned as if it had none.
   if (m.outsideRoom !== undefined && outsideWidth(m, true) > m.outsideRoom) {
     const room = inner - m.logoW;
-    const show = room >= MIN_VISIBLE_FACES_PX;
-    return { nameOutside: true, statsOutside: true, logoOutside: false, showFaces: show, facesWidth: show ? room : 0 };
+    if (room >= MIN_VISIBLE_FACES_PX) {
+      return { nameOutside: true, statsOutside: true, logoOutside: false, showFaces: true, facesWidth: room };
+    }
+    const out = ladder(m, 0, forceNameOutside);
+    return { ...out, logoOutside: out.statsOutside && m.logoW > inner, showFaces: false, facesWidth: 0 };
   }
   // Otherwise the logo goes too, and the strip is clipped to the whole inner
   // width if it is still too wide.

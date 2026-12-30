@@ -19,7 +19,9 @@ describe('artist photo CSS', () => {
     expect(r).not.toContain('calc(100% - 2px)');
     expect(r).toContain('width: auto');
   });
-  it('lets the photo strip span the whole bar height (no padding above)', () => {
+  it('gives the bar no vertical padding, so full-height photos touch its edges', () => {
+    const r = rule('.yearly-view__bar');
+    expect(r).toContain('padding: 0 6px');
     expect(rule('.yearly-view__faces')).toContain('align-self: stretch');
   });
   it('hides a strip marked hidden and keeps the label right-aligned then', () => {
@@ -38,8 +40,9 @@ describe('artist photo CSS', () => {
     const r = rule('.yearly-view');
     // Each column is at least half the row (so never three), and at least
     // 450px (so it drops to one column when two would be narrower than that).
-    expect(r).toContain('grid-template-columns: repeat(auto-fill, minmax(max(450px, calc((100% - 1.5rem) / 2)), 1fr))');
-    expect(r).toContain('gap: 1.5rem');
+    expect(r).toContain('--yearly-gap: 1.5rem');
+    expect(r).toContain('grid-template-columns: repeat(auto-fill, minmax(max(450px, calc((100% - var(--yearly-gap)) / 2 - 0.5px)), 1fr))');
+    expect(r).toContain('gap: var(--yearly-gap)');
   });
 
   it('renders a logo moved outside the bar black (alpha kept), inside it stays as is', () => {

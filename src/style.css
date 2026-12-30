@@ -1040,10 +1040,12 @@ body {
 
 .yearly-view {
   display: grid;
+  --yearly-gap: 1.5rem;
   /* At most two sets of bars across: each column takes at least half the
-     row, and at least 450px, so it drops to one column below that. */
-  grid-template-columns: repeat(auto-fill, minmax(max(450px, calc((100% - 1.5rem) / 2)), 1fr));
-  gap: 1.5rem;
+     row (less 0.5px so rounding cannot drop it to one), and at least 450px,
+     so it drops to one column below that. */
+  grid-template-columns: repeat(auto-fill, minmax(max(450px, calc((100% - var(--yearly-gap)) / 2 - 0.5px)), 1fr));
+  gap: var(--yearly-gap);
   padding: 1.5rem;
   overflow-y: auto;
   flex: 1 1 auto;

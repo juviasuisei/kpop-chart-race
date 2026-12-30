@@ -1726,4 +1726,40 @@ describe('YearlyView photo key and in-bar layout', () => {
       (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
     }
   });
+
+  it('puts a logo that moved outside back inside, white, when the bar widens', async () => {
+    const callbacks: ResizeObserverCallback[] = [];
+    const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+      constructor(cb: ResizeObserverCallback) { callbacks.push(cb); }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    };
+    try {
+      stubLayout();
+      let barScale = 100; // 100px bar, 88 inner: 24 + 120 > 88 -> logo goes out
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() {
+        if (this.classList.contains('yearly-view__bar')) return (parseFloat(this.style.width) / 100) * barScale;
+        return 0;
+      } });
+      view.photoIndex = createArtistPhotoIndex(['a_2026.png']);
+      view.mount(container, createDataStore([createArtist('a', 'Artist A', { '2026-03-01': v(1000) })]));
+      await flush();
+      const row = container.querySelector('.yearly-view__row')!;
+      const bar = row.querySelector('.yearly-view__bar')!;
+      expect(row.querySelector('.yearly-view__logo--outside')).not.toBeNull();
+      expect(Array.from(bar.children).map(c => c.className.split(' ')[0])).toEqual(['yearly-view__faces']);
+      barScale = 400; // the cell widens: everything fits inside again
+      for (const cb of callbacks) cb([{ contentRect: { width: 400 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await flush();
+      expect(row.querySelectorAll('.yearly-view__logo').length).toBe(1);
+      expect(row.querySelector('.yearly-view__logo--outside')).toBeNull();
+      expect(row.querySelector('.yearly-view__overflow-text')).toBeNull();
+      expect(Array.from(bar.children).map(c => c.className.split(' ')[0])).toEqual(
+        ['yearly-view__logo', 'yearly-view__name', 'yearly-view__faces', 'yearly-view__stats']);
+    } finally {
+      (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+    }
+  });
 });

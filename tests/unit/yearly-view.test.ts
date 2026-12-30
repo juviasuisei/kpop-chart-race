@@ -6,6 +6,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { YearlyView, squarify } from '../../src/yearly-view.ts';
+import { createArtistPhotoIndex } from '../../src/artist-photos.ts';
 import { EventBus } from '../../src/event-bus.ts';
 import { ZoomSelector } from '../../src/zoom-selector.ts';
 import type { DataStore, ParsedArtist } from '../../src/models.ts';
@@ -997,7 +998,7 @@ describe('YearlyView — Appearances Metric', () => {
     view.setMetric('appearances');
 
     const stats = container.querySelector('.yearly-view__stats');
-    expect(stats?.textContent).toBe('3 chart entries');
+    expect(stats?.textContent).toBe('3 entries');
   });
 
   it('artist gets one credit per song even when two songs chart the same day', () => {
@@ -1021,7 +1022,7 @@ describe('YearlyView — Appearances Metric', () => {
 
     // Both songs charted on the same (date, source) → 2 credits
     const stats = container.querySelector('.yearly-view__stats');
-    expect(stats?.textContent).toBe('2 chart entries');
+    expect(stats?.textContent).toBe('2 entries');
   });
 
   it('counts one appearance per (date, source) entry in songs mode', () => {
@@ -1042,7 +1043,7 @@ describe('YearlyView — Appearances Metric', () => {
     view.setMetric('appearances');
 
     const stats = container.querySelector('.yearly-view__stats');
-    expect(stats?.textContent).toBe('2 chart entries');
+    expect(stats?.textContent).toBe('2 entries');
   });
 
   it('filters appearances by source', () => {
@@ -1063,7 +1064,7 @@ describe('YearlyView — Appearances Metric', () => {
     view.setSourceFilter('inkigayo');
 
     const stats = container.querySelector('.yearly-view__stats');
-    expect(stats?.textContent).toBe('1 chart entry');
+    expect(stats?.textContent).toBe('1 entry');
   });
 });
 
@@ -1160,7 +1161,7 @@ describe('YearlyView — All-Time Aggregate', () => {
 
     const allTimeCell = container.querySelector('.yearly-view__cell--all-time');
     const stats = allTimeCell?.querySelector('.yearly-view__stats');
-    expect(stats?.textContent).toBe('2 chart entries');
+    expect(stats?.textContent).toBe('2 entries');
   });
 
   it('All-Time treemap block is present in "all" zoom with multiple years', () => {
@@ -1514,5 +1515,90 @@ describe('squarify algorithm', () => {
     const result = squarify(values, 600, 400);
     const totalArea = result.reduce((sum, r) => sum + r.w * r.h, 0);
     expect(totalArea).toBeCloseTo(600 * 400, -1);
+  });
+});
+
+
+describe('YearlyView artist face photos', () => {
+  let container: HTMLElement;
+  let view: YearlyView;
+  const v = (n: number) => ({ value: n, source: 'inkigayo', episode: 1 });
+
+  const store = () => createDataStore([
+    createArtist('a', 'Artist A', { '2025-03-01': v(900), '2026-03-01': v(1000), '2026-03-08': v(500) }),
+    createArtist('nophoto', 'No Photo', { '2026-03-01': v(300) }),
+  ]);
+  const cellFor = (label: string) =>
+    Array.from(container.querySelectorAll('.yearly-view__cell')).find(
+      c => c.querySelector('.yearly-view__year')?.textContent === label,
+    ) as HTMLElement;
+  const rowFor = (cell: HTMLElement, name: string) =>
+    Array.from(cell.querySelectorAll('.yearly-view__row')).find(r => r.textContent?.includes(name)) as HTMLElement;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    view = new YearlyView();
+    view.photoIndex = createArtistPhotoIndex(['a_2026.png', 'a_2024.png']);
+  });
+  afterEach(() => {
+    view.unmount();
+    document.body.removeChild(container);
+  });
+
+  it('shows the photo matching the bar year inside the bar', () => {
+    view.mount(container, store());
+    const img = rowFor(cellFor('2026'), 'Artist A').querySelector('.yearly-view__bar img.yearly-view__face') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    expect(img.getAttribute('src')).toBe('assets/artists/a_2026.png');
+  });
+
+  it('shows no image at all for a year without a matching photo', () => {
+    view.mount(container, store());
+    const row = rowFor(cellFor('2025'), 'Artist A');
+    expect(row.querySelector('.yearly-view__face')).toBeNull();
+    expect(row.querySelector('.yearly-view__faces')).toBeNull();
+  });
+
+  it('shows no image for an artist without any photo', () => {
+    view.mount(container, store());
+    const row = rowFor(cellFor('2026'), 'No Photo');
+    expect(row.querySelector('.yearly-view__faces')).toBeNull();
+  });
+
+  it('uses the latest available year in the All-Time column', () => {
+    view.mount(container, store());
+    const img = rowFor(cellFor('All-Time'), 'Artist A').querySelector('img.yearly-view__face') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('assets/artists/a_2026.png');
+  });
+
+  it('removes a photo that fails to load, leaving no broken image or gap', () => {
+    view.mount(container, store());
+    const row = rowFor(cellFor('2026'), 'Artist A');
+    const img = row.querySelector('img.yearly-view__face') as HTMLImageElement;
+    img.dispatchEvent(new Event('error'));
+    expect(row.querySelector('.yearly-view__face')).toBeNull();
+    expect(row.querySelector('.yearly-view__faces')).toBeNull();
+  });
+
+  it('shows every co-artist photo that exists in Songs mode', () => {
+    view.photoIndex = createArtistPhotoIndex(['a_2026.png', 'b_2026.png']);
+    const a = createArtist('a', 'Artist A', { '2026-03-01': v(1000) });
+    const b = createArtist('b', 'Artist B', { '2026-03-01': v(10) });
+    const c = createArtist('c', 'Artist C', { '2026-03-01': v(10) });
+    for (const x of [a, b, c]) x.releases[0].artistIds = x.id === 'a' ? ['a', 'b', 'c'] : [x.id];
+    view.setDisplayMode('songs');
+    view.mount(container, createDataStore([a, b, c]));
+    const imgs = cellFor('2026').querySelector('.yearly-view__row')!.querySelectorAll('img.yearly-view__face');
+    expect(Array.from(imgs).map(i => i.getAttribute('src'))).toEqual(['assets/artists/a_2026.png', 'assets/artists/b_2026.png']);
+  });
+
+  it('shortens the in-bar chart-entries label to "# entries"', () => {
+    view.setMetric('appearances');
+    view.mount(container, store());
+    const stats = rowFor(cellFor('2026'), 'Artist A').querySelector('.yearly-view__stats');
+    expect(stats?.textContent).toBe('2 entries');
+    const single = rowFor(cellFor('2026'), 'No Photo').querySelector('.yearly-view__stats');
+    expect(single?.textContent).toBe('1 entry');
   });
 });

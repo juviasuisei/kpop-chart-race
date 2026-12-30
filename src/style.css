@@ -1158,6 +1158,34 @@ body {
   font-weight: 600;
   color: #fff;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Face photos: right-aligned in the bar, just left of the # label. Height is
+   the bar height minus 2px (gap at the top, bottom-aligned); width follows
+   the image's aspect ratio, so it varies with the number of members. */
+.yearly-view__faces {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+  margin-left: auto;
+  /* When the strip is wider than the room it is given, the left side is
+     clipped so the rightmost faces stay visible. */
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.yearly-view__face {
+  display: block;
+  flex-shrink: 0;
+  height: calc(100% - 2px);
+  width: auto;
+  max-width: none;
+}
+
+.yearly-view__faces + .yearly-view__stats {
+  margin-left: 0;
 }
 
 .yearly-view__stats {

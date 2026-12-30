@@ -1685,4 +1685,34 @@ describe('YearlyView photo key and in-bar layout', () => {
     expect(state()).toEqual(first);
     expect(container.querySelectorAll('.yearly-view__overflow-text').length).toBe(2);
   });
+
+  it('re-lays out the bars when the cell is resized', async () => {
+    const callbacks: ResizeObserverCallback[] = [];
+    const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+      constructor(cb: ResizeObserverCallback) { callbacks.push(cb); }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    };
+    try {
+      stubLayout();
+      let barScale = 400;
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() {
+        if (this.classList.contains('yearly-view__bar')) return (parseFloat(this.style.width) / 100) * barScale;
+        return 0;
+      } });
+      view.photoIndex = createArtistPhotoIndex([]);
+      view.mount(container, createDataStore([createArtist('a', 'Artist A', { '2026-03-01': v(1000) })]));
+      await flush();
+      expect(container.querySelector('.yearly-view__name--outside')).toBeNull();
+      expect(callbacks.length).toBeGreaterThan(0);
+      barScale = 40; // the cell shrinks: the name no longer fits
+      for (const cb of callbacks) cb([{ contentRect: { width: 40 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await flush();
+      expect(container.querySelector('.yearly-view__name--outside')).not.toBeNull();
+    } finally {
+      (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+    }
+  });
 });

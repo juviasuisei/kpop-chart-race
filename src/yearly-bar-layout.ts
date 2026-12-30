@@ -9,6 +9,9 @@
  * part, clipped on the right (CSS justify-content: flex-start); it is hidden
  * when less than MIN_VISIBLE_FACES_PX would show. Nothing left inside is ever
  * cut: with no photos shown, the logo also goes out when it alone does not fit.
+ * The logo does not go out for photos when the text outside would then run
+ * past outsideRoom (the space right of the bar); the strip is clipped beside
+ * it instead.
  */
 
 /** Bar horizontal padding (6px each side), matches .yearly-view__bar. */
@@ -26,6 +29,18 @@ export interface BarMetrics {
   statsW: number;
   /** Width of all face photos together (0 when none or not loaded yet). */
   facesW: number;
+  /** Space to the right of the bar, up to the row end. Omitted means unlimited. */
+  outsideRoom?: number;
+}
+
+/** Outside padding (6px), matches .yearly-view__overflow-text. */
+const OUTSIDE_PADDING = 6;
+/** Gap before the number outside, matches .yearly-view__overflow-stats. */
+const OUTSIDE_STATS_GAP = 6;
+
+/** Width of the text outside the bar with the name, number and (maybe) logo there. */
+function outsideWidth(m: BarMetrics, withLogo: boolean): number {
+  return OUTSIDE_PADDING + (withLogo ? m.logoW : 0) + m.nameW + OUTSIDE_STATS_GAP + m.statsW;
 }
 
 export interface BarPlan {
@@ -61,8 +76,16 @@ export function planBarLayout(m: BarMetrics, forceNameOutside = false): BarPlan 
   if (m.logoW + m.facesW <= inner) {
     return { ...ladder(m, m.facesW, forceNameOutside), logoOutside: false, showFaces: true, facesWidth: m.facesW };
   }
-  // Photos do not fit even with name and label out: the logo goes too, and
-  // the strip is clipped to the whole inner width if it is still too wide.
+  // Photos do not fit even with name and label out. When the logo cannot go
+  // out without pushing the text past the row end, it stays and the strip is
+  // clipped to the room beside it (hidden below the minimum slice).
+  if (m.outsideRoom !== undefined && outsideWidth(m, true) > m.outsideRoom) {
+    const room = inner - m.logoW;
+    const show = room >= MIN_VISIBLE_FACES_PX;
+    return { nameOutside: true, statsOutside: true, logoOutside: false, showFaces: show, facesWidth: show ? room : 0 };
+  }
+  // Otherwise the logo goes too, and the strip is clipped to the whole inner
+  // width if it is still too wide.
   return { nameOutside: true, statsOutside: true, logoOutside: true, showFaces: true, facesWidth: Math.min(m.facesW, inner) };
 }
 

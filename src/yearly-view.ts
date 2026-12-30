@@ -723,6 +723,8 @@ export class YearlyView {
         nameW: widthOf(p.name),
         statsW: widthOf(p.stats),
         facesW: p.faces && p.faces.isConnected ? widthOf(p.faces) : 0,
+        // The bar track runs to the row end; the bar may be 0 wide before layout.
+        outsideRoom: p.track.clientWidth > 0 ? Math.max(0, p.track.clientWidth - p.bar.offsetWidth) : undefined,
       };
     });
 

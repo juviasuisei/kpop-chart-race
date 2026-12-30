@@ -45,6 +45,16 @@ describe('planBarLayout properties', () => {
       if (p.showFaces) expect(p.facesWidth).toBe(Math.min(m.facesW, p.logoOutside ? inner(m) : inner(m) - m.logoW));
     }));
   });
+  it('a logo moved out for photos never pushes the outside text past the room given', () => {
+    fc.assert(fc.property(metricsArb, fc.integer({ min: 0, max: 800 }), (m0, outsideRoom) => {
+      const m = { ...m0, outsideRoom };
+      const p = planBarLayout(m);
+      if (p.logoOutside && p.showFaces) {
+        expect(6 + m.logoW + m.nameW + 6 + m.statsW).toBeLessThanOrEqual(outsideRoom);
+      }
+      expect(used(m, p)).toBeLessThanOrEqual(Math.max(inner(m), 0));
+    }));
+  });
   it('is monotone: a wider bar never moves more out', () => {
     fc.assert(fc.property(metricsArb, fc.integer({ min: 0, max: 300 }), (m, extra) => {
       const a = planBarLayout(m);

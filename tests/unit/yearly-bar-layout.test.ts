@@ -41,6 +41,16 @@ describe('planBarLayout', () => {
     expect(planBarLayout(m({ barWidth: 41 }))).toEqual(plan(true, true, true, false, 0));
     expect(planBarLayout(m({ barWidth: 20 }))).toEqual(plan(true, true, true, false, 0));
   });
+  it('keeps the logo inside, clipping the photos, when moving it out would push the text past the row end', () => {
+    // inner 400: 30+390 > 400, so the logo would go out. Outside it needs
+    // 6 + 30 + 100 + 6 + 50 = 192; with only 170 of room it stays inside and
+    // the photos get the 370 left beside it.
+    expect(planBarLayout(m({ facesW: 390, outsideRoom: 170 }))).toEqual(plan(true, true, false, true, 370));
+    // With room for it, the logo still goes out.
+    expect(planBarLayout(m({ facesW: 390, outsideRoom: 192 }))).toEqual(plan(true, true, true, true, 390));
+    // Kept inside, a slice under 32px is hidden instead: inner 60 - logo 30 = 30.
+    expect(planBarLayout(m({ barWidth: 72, facesW: 100, outsideRoom: 100 }))).toEqual(plan(true, true, false, false, 0));
+  });
   it('does nothing when there is no layout (width 0)', () => {
     expect(planBarLayout(m({ barWidth: 0, facesW: 300 }))).toEqual(plan(false, false, false, true, 300));
   });

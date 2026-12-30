@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
 // jsdom does not apply stylesheets, so the photo sizing rules are checked
-// in the source: bar height minus 2px, bottom-aligned, width from the image.
+// in the source: full bar height, width from the image.
 describe('artist photo CSS', () => {
   const css = readFileSync(resolve(__dirname, '../../src/style.css'), 'utf8');
   const rule = (sel: string) => {
@@ -13,20 +13,37 @@ describe('artist photo CSS', () => {
     expect(m).not.toBeNull();
     return m![2];
   };
-  it('scales each photo to the bar height minus 2px with automatic width', () => {
+  it('scales each photo to the full bar height with automatic width', () => {
     const r = rule('.yearly-view__face');
-    expect(r).toContain('height: calc(100% - 2px)');
+    expect(r).toMatch(/\bheight: 100%;/);
+    expect(r).not.toContain('calc(100% - 2px)');
     expect(r).toContain('width: auto');
+  });
+  it('lets the photo strip span the whole bar height (no padding above)', () => {
+    expect(rule('.yearly-view__faces')).toContain('align-self: stretch');
   });
   it('hides a strip marked hidden and keeps the label right-aligned then', () => {
     expect(rule('.yearly-view__faces[hidden]')).toContain('display: none');
     expect(rule('.yearly-view__faces:not([hidden]) + .yearly-view__stats')).toContain('margin-left: 0');
   });
-  it('bottom-aligns and right-aligns the strip, clipping on the left', () => {
+  it('right-aligns the strip, clipping on the left', () => {
     const r = rule('.yearly-view__faces');
     expect(r).toContain('align-items: flex-end');
     expect(r).toContain('margin-left: auto');
     expect(r).toContain('justify-content: flex-end');
     expect(r).toContain('overflow: hidden');
+  });
+
+  it('shows at most two sets of bars across, and one when there is no room for two', () => {
+    const r = rule('.yearly-view');
+    // Each column is at least half the row (so never three), and at least
+    // 450px (so it drops to one column when two would be narrower than that).
+    expect(r).toContain('grid-template-columns: repeat(auto-fill, minmax(max(450px, calc((100% - 1.5rem) / 2)), 1fr))');
+    expect(r).toContain('gap: 1.5rem');
+  });
+
+  it('renders a logo moved outside the bar black (alpha kept), inside it stays as is', () => {
+    expect(rule('.yearly-view__logo--outside')).toContain('filter: brightness(0)');
+    expect(rule('.yearly-view__logo')).not.toContain('filter');
   });
 });

@@ -13,6 +13,7 @@ import { isNewTabIntent } from "./url-state.ts";
 import artistPhotoFiles from "virtual:artist-photo-files";
 import { createArtistPhotoIndex, photoKeyFor, type ArtistPhotoIndex } from "./artist-photos.ts";
 import { planCellLayout, type BarMetrics } from "./yearly-bar-layout.ts";
+import { barScaleMaxes } from "./yearly-scale.ts";
 
 interface YearlyArtistEntry {
   artistId: string;
@@ -227,18 +228,12 @@ export class YearlyView {
       yearRows.set(year, rows);
     }
 
-    // Find global max based on current metric (across all rows, including pins)
-    let globalMax = 0;
-    for (const rows of yearRows.values()) {
-      for (const row of rows) {
-        const value = this.metricValueOf(row.entry);
-        if (value > globalMax) globalMax = value;
-      }
-    }
+    // Full-width value per set of bars (across all rows, including pins).
+    const scaleMax = barScaleMaxes(yearRows, row => this.metricValueOf(row.entry), "shared");
 
     for (const year of years) {
       const rows = yearRows.get(year) ?? [];
-      const cell = this.createYearCell(year, rows, globalMax);
+      const cell = this.createYearCell(year, rows, scaleMax.get(year) ?? 0);
       if (year === ALL_TIME) cell.classList.add("yearly-view__cell--all-time");
       this.wrapper.appendChild(cell);
     }
@@ -368,17 +363,12 @@ export class YearlyView {
       yearData.set(year, entries.slice(0, 10));
     }
 
-    let globalMax = 0;
-    for (const entries of yearData.values()) {
-      if (entries.length > 0) {
-        const topValue = this.metricValueOf(entries[0]);
-        if (topValue > globalMax) globalMax = topValue;
-      }
-    }
+    // Full-width value per set of bars.
+    const scaleMax = barScaleMaxes(yearData, e => this.metricValueOf(e), "shared");
 
     for (const year of years) {
       const entries = yearData.get(year) ?? [];
-      const cell = this.createYearCellSongs(year, entries, globalMax);
+      const cell = this.createYearCellSongs(year, entries, scaleMax.get(year) ?? 0);
       if (year === ALL_TIME) cell.classList.add("yearly-view__cell--all-time");
       this.wrapper.appendChild(cell);
     }
@@ -690,6 +680,7 @@ export class YearlyView {
       const faces = bar.querySelector<HTMLElement>(".yearly-view__faces");
       // Reset to "everything inside" in display order.
       track.querySelector(".yearly-view__overflow-text")?.remove();
+      logo.classList.remove("yearly-view__logo--outside");
       if (faces) {
         faces.hidden = false;
         faces.style.width = "";
@@ -714,11 +705,18 @@ export class YearlyView {
       const plan = plans[i];
       if (p.faces && !plan.showFaces) p.faces.hidden = true;
       else if (p.faces && plan.facesWidth < metrics[i].facesW) p.faces.style.width = `${plan.facesWidth}px`;
-      if (!plan.nameOutside && !plan.statsOutside) return;
+      if (!plan.nameOutside && !plan.statsOutside && !plan.logoOutside) return;
 
+      // Outside the bar the items read in their usual order: logo, name, number.
       const overflow = document.createElement("span");
       overflow.className = "yearly-view__overflow-text";
       overflow.style.left = p.bar.style.width;
+      if (plan.logoOutside) {
+        // The same element moves (and comes back on the next pass); outside
+        // it renders dark so it reads on the light background.
+        p.logo.classList.add("yearly-view__logo--outside");
+        overflow.appendChild(p.logo);
+      }
       if (plan.nameOutside) {
         const nameSpan = document.createElement("span");
         nameSpan.className = "yearly-view__name yearly-view__name--outside";

@@ -2,11 +2,12 @@
  * Layout planning for a Yearly view bar: [logo][name] ... [faces][# label].
  *
  * Pure (no DOM): the view measures natural widths and this decides what stays
- * inside the bar. When not everything fits, the name moves out to the right
- * of the bar first, then the # label too. Face photos stay inside the bar.
- * When the whole strip is wider than the room next to the logo it is clipped
- * on its left (the rightmost faces stay visible); it is only hidden when less
- * than MIN_VISIBLE_FACES_PX would remain.
+ * inside the bar. When not everything fits, things move out to the right of
+ * the bar in this order: the name first, then the # label, then the logo
+ * (the logo only goes out to make room for photos). If the photos still do
+ * not fit, the strip is clipped on its left (the rightmost faces stay
+ * visible); it is hidden only when less than MIN_VISIBLE_FACES_PX would
+ * remain, and then the logo stays inside.
  */
 
 /** Bar horizontal padding (6px each side), matches .yearly-view__bar. */
@@ -29,6 +30,8 @@ export interface BarMetrics {
 export interface BarPlan {
   nameOutside: boolean;
   statsOutside: boolean;
+  /** The logo moves out (rendered dark beside the bar end) to make room for photos. */
+  logoOutside: boolean;
   showFaces: boolean;
   /** Width of the photo strip inside the bar (clipped to the room left), 0 when hidden. */
   facesWidth: number;
@@ -46,12 +49,19 @@ function ladder(m: BarMetrics, facesW: number, forceNameOutside: boolean): { nam
 export function planBarLayout(m: BarMetrics, forceNameOutside = false): BarPlan {
   const hasFaces = m.facesW > 0;
   if (m.barWidth <= 0) {
-    return { nameOutside: forceNameOutside, statsOutside: false, showFaces: hasFaces, facesWidth: m.facesW };
+    return { nameOutside: forceNameOutside, statsOutside: false, logoOutside: false, showFaces: hasFaces, facesWidth: m.facesW };
   }
-  const avail = m.barWidth - BAR_PADDING_X - m.logoW;
-  const showFaces = hasFaces && avail >= MIN_VISIBLE_FACES_PX;
-  const facesWidth = showFaces ? Math.min(m.facesW, avail) : 0;
-  return { ...ladder(m, facesWidth, forceNameOutside), showFaces, facesWidth };
+  const inner = m.barWidth - BAR_PADDING_X;
+  const showFaces = hasFaces && inner >= MIN_VISIBLE_FACES_PX;
+  if (!showFaces) {
+    return { ...ladder(m, 0, forceNameOutside), logoOutside: false, showFaces: false, facesWidth: 0 };
+  }
+  if (m.logoW + m.facesW <= inner) {
+    return { ...ladder(m, m.facesW, forceNameOutside), logoOutside: false, showFaces: true, facesWidth: m.facesW };
+  }
+  // Photos do not fit even with name and label out: the logo goes too, and
+  // the strip is clipped to the whole inner width if it is still too wide.
+  return { nameOutside: true, statsOutside: true, logoOutside: true, showFaces: true, facesWidth: Math.min(m.facesW, inner) };
 }
 
 /**

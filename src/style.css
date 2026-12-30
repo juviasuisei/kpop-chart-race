@@ -1040,7 +1040,9 @@ body {
 
 .yearly-view {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+  /* At most two sets of bars across: each column takes at least half the
+     row, and at least 450px, so it drops to one column below that. */
+  grid-template-columns: repeat(auto-fill, minmax(max(450px, calc((100% - 1.5rem) / 2)), 1fr));
   gap: 1.5rem;
   padding: 1.5rem;
   overflow-y: auto;
@@ -1162,8 +1164,8 @@ body {
 }
 
 /* Face photos: right-aligned in the bar, just left of the # label. Height is
-   the bar height minus 2px (gap at the top, bottom-aligned); width follows
-   the image's aspect ratio, so it varies with the number of members. */
+   the full bar height; width follows the image's aspect ratio, so it varies
+   with the number of members. */
 .yearly-view__faces {
   align-self: stretch;
   display: flex;
@@ -1179,7 +1181,7 @@ body {
 .yearly-view__face {
   display: block;
   flex-shrink: 0;
-  height: calc(100% - 2px);
+  height: 100%;
   width: auto;
   max-width: none;
 }
@@ -1212,6 +1214,13 @@ body {
   padding-left: 6px;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* A logo moved outside the bar sits on the light background: render it black.
+   brightness(0) turns any white logo (SVG, white raster or the generated text
+   fallback) black while keeping its transparency. */
+.yearly-view__logo--outside {
+  filter: brightness(0);
 }
 
 .yearly-view__name--outside {

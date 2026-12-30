@@ -1675,10 +1675,21 @@ describe('YearlyView photo key and in-bar layout', () => {
     // B: 188 inner; 24 + 56 + 120 + 35 > 188 -> name out; 24 + 120 + 35 = 179 fits -> label stays.
     expect(first[1].nameOut).toBe(true);
     expect(first[1].statsOut).toBe(false);
-    // C: 108 inner; 24 + 84 (clipped) -> label out too.
+    // C: 108 inner; 24 + 120 > 108 -> name, label and logo out; photos clipped to 108.
     expect(first[2].nameOut).toBe(true);
     expect(first[2].statsOut).toBe(true);
-    expect((rows[2].querySelector('.yearly-view__faces') as HTMLElement).style.width).toBe('84px');
+    expect(first[2].order).toEqual(['yearly-view__faces']);
+    expect((rows[2].querySelector('.yearly-view__faces') as HTMLElement).style.width).toBe('108px');
+    // Outside the bar the items read logo, name, number; the logo is marked to render dark.
+    const outside = rows[2].querySelector('.yearly-view__overflow-text')!;
+    expect(Array.from(outside.children).map(c => c.className)).toEqual([
+      'yearly-view__logo yearly-view__logo--outside',
+      'yearly-view__name yearly-view__name--outside',
+      'yearly-view__overflow-stats',
+    ]);
+    // Rows A and B keep their logo inside, white.
+    expect(rows[0].querySelector('.yearly-view__logo--outside')).toBeNull();
+    expect(rows[1].querySelector('.yearly-view__logo--outside')).toBeNull();
     // A photo load triggers another pass; the result must not change.
     rows[0].querySelector('img')!.dispatchEvent(new Event('load'));
     await flush();

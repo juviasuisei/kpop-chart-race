@@ -1081,12 +1081,12 @@ body {
 /* All-time aggregate cell: visually distinguished and placed first (leftmost
    in landscape grid, top in portrait single-column). */
 .yearly-view__cell--all-time {
-  background: rgba(0, 100, 200, 0.06);
-  border-color: rgba(0, 100, 200, 0.25);
+  background: transparent;
+  border-color: #000;
 }
 
 .yearly-view__cell--all-time .yearly-view__year {
-  color: #0072B2;
+  color: #000;
 }
 
 .yearly-treemap__block--all-time .yearly-treemap__year {

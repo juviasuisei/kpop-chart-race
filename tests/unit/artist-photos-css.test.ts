@@ -64,6 +64,14 @@ describe('artist photo CSS', () => {
     expect(n).toContain('min-width: 0');
   });
 
+  it('All-Time set: black heading, black border, no background (mercurje)', () => {
+    const c = rule('.yearly-view__cell--all-time');
+    expect(c).toContain('background: transparent');
+    expect(c).toContain('border-color: #000');
+    expect(c).not.toMatch(/rgba\(0, 100, 200/);
+    expect(rule('.yearly-view__cell--all-time .yearly-view__year')).toContain('color: #000');
+  });
+
   it('renders a logo moved outside the bar black (alpha kept), inside it stays as is', () => {
     expect(rule('.yearly-view__logo--outside')).toContain('filter: brightness(0)');
     expect(rule('.yearly-view__logo')).not.toContain('filter');

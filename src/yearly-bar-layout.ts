@@ -9,9 +9,10 @@
  * part, clipped on the right (CSS justify-content: flex-start); it is hidden
  * when less than MIN_VISIBLE_FACES_PX would show. Nothing left inside is ever
  * cut: with no photos shown, the logo also goes out when it alone does not fit.
- * The logo does not go out for photos when the text outside would then run
- * past outsideRoom (the space right of the bar); the strip is clipped beside
- * it instead.
+ * With an outsideRoom (the space right of the bar, up to the row end), only
+ * what fits there moves out for photos; the strip is clipped to what is left
+ * inside instead, and dropped below the minimum slice. Text left outside
+ * that is still wider than the room is flagged to wrap (outsideWrap).
  */
 
 /** Bar horizontal padding (6px each side), matches .yearly-view__bar. */
@@ -38,9 +39,15 @@ const OUTSIDE_PADDING = 6;
 /** Gap before the number outside, matches .yearly-view__overflow-stats. */
 const OUTSIDE_STATS_GAP = 6;
 
-/** Width of the text outside the bar with the name, number and (maybe) logo there. */
-function outsideWidth(m: BarMetrics, withLogo: boolean): number {
-  return OUTSIDE_PADDING + (withLogo ? m.logoW : 0) + m.nameW + OUTSIDE_STATS_GAP + m.statsW;
+/** Width of the text outside the bar for what the plan moves out (0 when nothing). */
+function outsideWidthOf(m: BarMetrics, p: { nameOutside: boolean; statsOutside: boolean; logoOutside: boolean }): number {
+  if (!p.nameOutside && !p.statsOutside && !p.logoOutside) return 0;
+  return OUTSIDE_PADDING + (p.logoOutside ? m.logoW : 0) + (p.nameOutside ? m.nameW : 0) + (p.statsOutside ? OUTSIDE_STATS_GAP + m.statsW : 0);
+}
+
+/** Flag the plan to wrap when its outside text is wider than the room. */
+function withWrap(m: BarMetrics, p: BarPlan): BarPlan {
+  return m.outsideRoom !== undefined && outsideWidthOf(m, p) > m.outsideRoom ? { ...p, outsideWrap: true } : p;
 }
 
 export interface BarPlan {
@@ -51,6 +58,8 @@ export interface BarPlan {
   showFaces: boolean;
   /** Width of the photo strip inside the bar (clipped to the room left), 0 when hidden. */
   facesWidth: number;
+  /** The text outside is wider than outsideRoom: wrap it to that width. Set only when true. */
+  outsideWrap?: true;
 }
 
 function ladder(m: BarMetrics, facesW: number, forceNameOutside: boolean): { nameOutside: boolean; statsOutside: boolean } {
@@ -68,29 +77,35 @@ export function planBarLayout(m: BarMetrics, forceNameOutside = false): BarPlan 
     return { nameOutside: forceNameOutside, statsOutside: false, logoOutside: false, showFaces: hasFaces, facesWidth: m.facesW };
   }
   const inner = m.barWidth - BAR_PADDING_X;
-  const showFaces = hasFaces && inner >= MIN_VISIBLE_FACES_PX;
-  if (!showFaces) {
+  const noPhotos = (): BarPlan => {
     const out = ladder(m, 0, forceNameOutside);
-    return { ...out, logoOutside: out.statsOutside && m.logoW > inner, showFaces: false, facesWidth: 0 };
+    return withWrap(m, { ...out, logoOutside: out.statsOutside && m.logoW > inner, showFaces: false, facesWidth: 0 });
+  };
+  if (!hasFaces || inner < MIN_VISIBLE_FACES_PX) return noPhotos();
+
+  // Stages, in move-out order: nothing, name, name + label, name + label + logo.
+  const stages = [
+    { nameOutside: false, statsOutside: false, logoOutside: false },
+    { nameOutside: true, statsOutside: false, logoOutside: false },
+    { nameOutside: true, statsOutside: true, logoOutside: false },
+    { nameOutside: true, statsOutside: true, logoOutside: true },
+  ].slice(forceNameOutside ? 1 : 0);
+  const insideText = (st: (typeof stages)[number]) =>
+    (st.logoOutside ? 0 : m.logoW) + (st.nameOutside ? 0 : m.nameW) + (st.statsOutside ? 0 : m.statsW);
+  // A stage is possible when its text inside fits the bar and its text
+  // outside fits the room right of the bar (unlimited when unknown).
+  const possible = stages.filter(st => insideText(st) <= inner && (m.outsideRoom === undefined || outsideWidthOf(m, st) <= m.outsideRoom));
+  // Fewest moves with the whole strip shown.
+  const whole = possible.find(st => insideText(st) + m.facesW <= inner);
+  if (whole) return { ...whole, showFaces: true, facesWidth: m.facesW };
+  // Otherwise the most moved out the room allows, the strip clipped to the rest.
+  const most = possible[possible.length - 1];
+  if (most) {
+    const room = inner - insideText(most);
+    if (room >= MIN_VISIBLE_FACES_PX) return { ...most, showFaces: true, facesWidth: Math.min(m.facesW, room) };
   }
-  if (m.logoW + m.facesW <= inner) {
-    return { ...ladder(m, m.facesW, forceNameOutside), logoOutside: false, showFaces: true, facesWidth: m.facesW };
-  }
-  // Photos do not fit even with name and label out. When the logo cannot go
-  // out without pushing the text past the row end, it stays and the strip is
-  // clipped to the room beside it. If that slice is under the minimum, the
-  // photos are dropped and the bar is planned as if it had none.
-  if (m.outsideRoom !== undefined && outsideWidth(m, true) > m.outsideRoom) {
-    const room = inner - m.logoW;
-    if (room >= MIN_VISIBLE_FACES_PX) {
-      return { nameOutside: true, statsOutside: true, logoOutside: false, showFaces: true, facesWidth: room };
-    }
-    const out = ladder(m, 0, forceNameOutside);
-    return { ...out, logoOutside: out.statsOutside && m.logoW > inner, showFaces: false, facesWidth: 0 };
-  }
-  // Otherwise the logo goes too, and the strip is clipped to the whole inner
-  // width if it is still too wide.
-  return { nameOutside: true, statsOutside: true, logoOutside: true, showFaces: true, facesWidth: Math.min(m.facesW, inner) };
+  // No slice of photos fits beside the text: plan the bar as having none.
+  return noPhotos();
 }
 
 /**

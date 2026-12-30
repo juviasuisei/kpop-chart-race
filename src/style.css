@@ -1043,8 +1043,9 @@ body {
   --yearly-gap: 1.5rem;
   /* At most two sets of bars across: each column takes at least half the
      row (less 0.5px so rounding cannot drop it to one), and at least 450px,
-     so it drops to one column below that. */
-  grid-template-columns: repeat(auto-fill, minmax(max(450px, calc((100% - var(--yearly-gap)) / 2 - 0.5px)), 1fr));
+     so it drops to one column below that, but never more than the row
+     itself, so a narrow screen never scrolls sideways. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(450px, calc((100% - var(--yearly-gap)) / 2 - 0.5px))), 1fr));
   gap: var(--yearly-gap);
   padding: 1.5rem;
   overflow-y: auto;
@@ -1054,13 +1055,16 @@ body {
 
 @media (max-width: 767px) {
   .yearly-view {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 1rem;
     gap: 1rem;
   }
 }
 
 .yearly-view__cell {
+  /* A grid item's automatic minimum is its min-content width (nowrap names,
+     photo strips); 0 keeps the cell inside its column. */
+  min-width: 0;
   background: rgba(255, 255, 255, 0.03);
   border-radius: 8px;
   padding: 1rem;
@@ -1230,6 +1234,19 @@ body {
   font-size: 0.7rem;
   font-weight: 600;
   color: #213547;
+}
+
+.yearly-view__overflow-text--wrap {
+  white-space: normal;
+}
+
+/* Wraps at spaces first; overflow-wrap: anywhere only for a word wider than the room. */
+.yearly-view__overflow-text--wrap .yearly-view__name--outside {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex-shrink: 1;
+  line-height: 1.1;
 }
 
 .yearly-view__overflow-stats {

@@ -44,8 +44,24 @@ describe('artist photo CSS', () => {
     // Each column is at least half the row (so never three), and at least
     // 450px (so it drops to one column when two would be narrower than that).
     expect(r).toContain('--yearly-gap: 1.5rem');
-    expect(r).toContain('grid-template-columns: repeat(auto-fill, minmax(max(450px, calc((100% - var(--yearly-gap)) / 2 - 0.5px)), 1fr))');
+    // ...but never wider than the row itself, so a narrow screen never scrolls sideways.
+    expect(r).toContain('grid-template-columns: repeat(auto-fill, minmax(min(100%, max(450px, calc((100% - var(--yearly-gap)) / 2 - 0.5px))), 1fr))');
     expect(r).toContain('gap: var(--yearly-gap)');
+  });
+
+  it('never lets a cell grow past its column, so long names and photos cannot force sideways scrolling', () => {
+    // A grid item's automatic minimum is its min-content width (nowrap names, photo strips).
+    expect(rule('.yearly-view__cell')).toContain('min-width: 0');
+    // The phone layout's single column has a 0 minimum too.
+    expect(css).toMatch(/@media \(max-width: 767px\) \{\s*\.yearly-view \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  });
+
+  it('lets an outside name flagged to wrap break onto more lines instead of running on', () => {
+    expect(rule('.yearly-view__overflow-text--wrap')).toContain('white-space: normal');
+    const n = rule('.yearly-view__overflow-text--wrap .yearly-view__name--outside');
+    expect(n).toContain('white-space: normal');
+    expect(n).toContain('overflow-wrap: anywhere');
+    expect(n).toContain('min-width: 0');
   });
 
   it('renders a logo moved outside the bar black (alpha kept), inside it stays as is', () => {

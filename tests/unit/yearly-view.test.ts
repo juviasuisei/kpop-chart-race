@@ -1912,8 +1912,11 @@ describe('YearlyView — every row fits its bar, with or without photos', () => 
   let nameExtra = 0;
   // Fractional rendered width added on top of the integer offsetWidth.
   let nameFraction = 0;
+  // Width of the bar track (the row end); 0 means no layout box, so no outside room is known.
+  let trackWidth = 0;
 
   const measured = (el: HTMLElement): number => {
+    if (el.classList.contains('yearly-view__bar-track')) return trackWidth;
     if (el.classList.contains('yearly-view__bar')) return (parseFloat(el.style.width) / 100) * barScale;
     if (el.classList.contains('yearly-view__logo')) return 24;
     if (el.classList.contains('yearly-view__faces')) return el.hidden ? 0 : el.style.width ? parseFloat(el.style.width) : 120;
@@ -1929,7 +1932,7 @@ describe('YearlyView — every row fits its bar, with or without photos', () => 
     container = document.createElement('div');
     document.body.appendChild(container);
     view = new YearlyView();
-    barScale = 400; nameExtra = 0; nameFraction = 0;
+    barScale = 400; nameExtra = 0; nameFraction = 0; trackWidth = 0;
     for (const k of keys) saved[k] = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k);
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return measured(this); } });
     Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return Math.floor(measured(this)); } });
@@ -1990,6 +1993,32 @@ describe('YearlyView — every row fits its bar, with or without photos', () => 
     ]));
     await flush();
     expect(overflowing()).toEqual([]);
+  });
+
+  it('keeps the name and number inside a full-width bar with photos, clipping the photos (like IVE at 420px)', async () => {
+    // Bar 400 = track 400, so there is no room outside. Logo 24 + name 210 + faces 120 + number 35 = 389 > 388.
+    trackWidth = 400;
+    view.photoIndex = createArtistPhotoIndex(['a_2026.png']);
+    view.mount(container, createDataStore([createArtist('a', 'N'.repeat(30), { '2026-03-01': v(1000) })]));
+    await flush();
+    expect(container.querySelector('.yearly-view__overflow-text')).toBeNull();
+    expect(container.querySelector<HTMLElement>('.yearly-view__faces')?.style.width).toBe('119px');
+    expect(overflowing()).toEqual([]);
+  });
+
+  it('wraps an outside name to the room right of the bar instead of running past the row end (like G-DRAGON)', async () => {
+    // B: bar 200 of a 400 track, 188 inner; name 7*40 = 280 goes out, but only 200 is left outside.
+    trackWidth = 400;
+    view.photoIndex = createArtistPhotoIndex([]);
+    view.mount(container, createDataStore([
+      createArtist('a', 'A', { '2026-03-01': v(1000) }),
+      createArtist('b', 'B'.repeat(40), { '2026-03-01': v(500) }),
+    ]));
+    await flush();
+    const out = container.querySelectorAll<HTMLElement>('.yearly-view__overflow-text');
+    expect(out.length).toBe(1);
+    expect(out[0].classList.contains('yearly-view__overflow-text--wrap')).toBe(true);
+    expect(out[0].style.maxWidth).toBe('200px');
   });
 
   it('moves the logo out when even the logo alone does not fit a bar without photos', async () => {

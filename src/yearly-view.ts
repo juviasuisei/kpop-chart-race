@@ -756,6 +756,11 @@ export class YearlyView {
     const overflow = document.createElement("span");
     overflow.className = "yearly-view__overflow-text";
     overflow.style.left = p.bar.style.width;
+    if (plan.outsideWrap && metrics.outsideRoom !== undefined) {
+      // Too wide for the room right of the bar: wrap it there instead of running past the row end.
+      overflow.classList.add("yearly-view__overflow-text--wrap");
+      overflow.style.maxWidth = `${metrics.outsideRoom}px`;
+    }
     if (plan.logoOutside) {
       // The same element moves (and comes back on the next pass); outside
       // it renders dark so it reads on the light background.

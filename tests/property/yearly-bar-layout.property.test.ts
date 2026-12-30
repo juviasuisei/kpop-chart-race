@@ -18,13 +18,10 @@ const rank = (p: ReturnType<typeof planBarLayout>) =>
   (p.nameOutside ? 1 : 0) + (p.statsOutside ? 1 : 0) + (p.logoOutside ? 1 : 0);
 
 describe('planBarLayout properties', () => {
-  it('what stays inside the bar fits, unless only the logo is left and it alone overflows', () => {
+  it('what stays inside the bar always fits: nothing is cut', () => {
     fc.assert(fc.property(metricsArb, m => {
       const p = planBarLayout(m);
-      if (used(m, p) > inner(m)) {
-        expect(p.nameOutside && p.statsOutside && !p.showFaces && !p.logoOutside).toBe(true);
-        expect(m.logoW).toBeGreaterThan(inner(m));
-      }
+      expect(used(m, p)).toBeLessThanOrEqual(Math.max(inner(m), 0));
     }));
   });
   it('moves things out in order: name, then label, then logo', () => {
@@ -34,10 +31,10 @@ describe('planBarLayout properties', () => {
       if (p.logoOutside) expect(p.statsOutside).toBe(true);
     }));
   });
-  it('the logo goes out only to make room for photos that do not fit beside it', () => {
+  it('the logo goes out only for photos that do not fit beside it, or when it alone does not fit', () => {
     fc.assert(fc.property(metricsArb, m => {
       const p = planBarLayout(m);
-      expect(p.logoOutside).toBe(p.showFaces && m.logoW + m.facesW > inner(m));
+      expect(p.logoOutside).toBe(p.showFaces ? m.logoW + m.facesW > inner(m) : m.logoW > inner(m));
     }));
   });
   it('photos are kept (clipped if needed) unless under the minimum slice', () => {

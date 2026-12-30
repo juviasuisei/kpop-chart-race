@@ -5,15 +5,16 @@
  * inside the bar. When not everything fits, things move out to the right of
  * the bar in this order: the name first, then the # label, then the logo
  * (the logo only goes out to make room for photos). If the photos still do
- * not fit, the strip is clipped on its left (the rightmost faces stay
- * visible); it is hidden only when less than MIN_VISIBLE_FACES_PX would
- * remain, and then the logo stays inside.
+ * not fit, the strip box keeps its place (right-aligned) and shows its left
+ * part, clipped on the right (CSS justify-content: flex-start); it is hidden
+ * when less than MIN_VISIBLE_FACES_PX would show. Nothing left inside is ever
+ * cut: with no photos shown, the logo also goes out when it alone does not fit.
  */
 
 /** Bar horizontal padding (6px each side), matches .yearly-view__bar. */
 export const BAR_PADDING_X = 12;
 /** Narrowest slice of the photo strip worth showing; below this it is hidden. */
-export const MIN_VISIBLE_FACES_PX = 24;
+export const MIN_VISIBLE_FACES_PX = 32;
 
 export interface BarMetrics {
   /** Rendered bar width. 0 means no layout is available (nothing is moved). */
@@ -54,7 +55,8 @@ export function planBarLayout(m: BarMetrics, forceNameOutside = false): BarPlan 
   const inner = m.barWidth - BAR_PADDING_X;
   const showFaces = hasFaces && inner >= MIN_VISIBLE_FACES_PX;
   if (!showFaces) {
-    return { ...ladder(m, 0, forceNameOutside), logoOutside: false, showFaces: false, facesWidth: 0 };
+    const out = ladder(m, 0, forceNameOutside);
+    return { ...out, logoOutside: out.statsOutside && m.logoW > inner, showFaces: false, facesWidth: 0 };
   }
   if (m.logoW + m.facesW <= inner) {
     return { ...ladder(m, m.facesW, forceNameOutside), logoOutside: false, showFaces: true, facesWidth: m.facesW };

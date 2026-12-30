@@ -1763,3 +1763,276 @@ describe('YearlyView photo key and in-bar layout', () => {
     }
   });
 });
+
+describe('YearlyView — bar scale: All-Time separate, years share one scale', () => {
+  let container: HTMLElement;
+  let view: YearlyView;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    view = new YearlyView();
+  });
+
+  afterEach(() => {
+    view.unmount();
+    document.body.removeChild(container);
+  });
+
+  // A: 2025 = 5000 (2 entries, 2 wins), 2026 = 3000 (1 entry, 1 win). All-Time = 8000 (3 entries, 3 wins).
+  // B: 2026 = 4000 (1 entry, 0 wins).
+  function store(): DataStore {
+    const a: ParsedArtist = {
+      id: 'a', name: 'Artist A', artistType: 'girl_group', generation: 4,
+      logoUrl: 'assets/logos/a.svg', albumReleases: [],
+      releases: [{
+        id: 'ra', title: 'Song A', embeds: new Map(), artistIds: ['a'],
+        dailyValues: new Map([
+          ['2025-06-01', { value: 2500, source: 'inkigayo', episode: 1 }],
+          ['2025-06-08', { value: 2500, source: 'inkigayo', episode: 2 }],
+          ['2026-06-01', { value: 3000, source: 'inkigayo', episode: 3 }],
+        ]),
+      }],
+    } as any;
+    const b: ParsedArtist = {
+      id: 'b', name: 'Artist B', artistType: 'boy_group', generation: 5,
+      logoUrl: 'assets/logos/b.svg', albumReleases: [],
+      releases: [{
+        id: 'rb', title: 'Song B', embeds: new Map(), artistIds: ['b'],
+        dailyValues: new Map([['2026-06-02', { value: 4000, source: 'music_bank', episode: 1 }]]),
+      }],
+    } as any;
+    const wins = new Map([
+      ['2025-06-01', new Map([['inkigayo', { artistIds: ['a'], crownLevels: new Map([['a', 1]]) }]])],
+      ['2025-06-08', new Map([['inkigayo', { artistIds: ['a'], crownLevels: new Map([['a', 2]]) }]])],
+      ['2026-06-01', new Map([['inkigayo', { artistIds: ['a'], crownLevels: new Map([['a', 3]]) }]])],
+    ]);
+    const dates = ['2025-06-01', '2025-06-08', '2026-06-01', '2026-06-02'];
+    return {
+      artists: new Map([['a', a], ['b', b]]), dates,
+      startDate: dates[0], endDate: dates[dates.length - 1],
+      firstAppearance: new Map([['a', '2025-06-01'], ['b', '2026-06-02']]),
+      chartWins: wins as any,
+    };
+  }
+
+  /** Map of heading -> { bar label text -> width % } */
+  function widths(): Record<string, Record<string, number>> {
+    const out: Record<string, Record<string, number>> = {};
+    for (const cell of Array.from(container.querySelectorAll('.yearly-view__cell'))) {
+      const heading = cell.querySelector('.yearly-view__year')?.textContent ?? '';
+      out[heading] = {};
+      for (const row of Array.from(cell.querySelectorAll('.yearly-view__row'))) {
+        const bar = row.querySelector('.yearly-view__bar') as HTMLElement;
+        const key = row.textContent?.includes('Artist B') || row.textContent?.includes('Song B') ? 'B' : 'A';
+        out[heading][key] = parseFloat(bar.style.width);
+      }
+    }
+    return out;
+  }
+
+  it('Points, Artists: All-Time #1 is 100% of its own scale; years share the max over years', () => {
+    view.mount(container, store());
+    const w = widths();
+    expect(w['All-Time'].A).toBeCloseTo(100, 5);   // 8000 / 8000
+    expect(w['All-Time'].B).toBeCloseTo(50, 5);    // 4000 / 8000
+    expect(w['2025'].A).toBeCloseTo(100, 5);       // 5000 / 5000 (year max)
+    expect(w['2026'].B).toBeCloseTo(80, 5);        // 4000 / 5000
+    expect(w['2026'].A).toBeCloseTo(60, 5);        // 3000 / 5000
+  });
+
+  it('Wins, Artists: same rule on win counts', () => {
+    view.mount(container, store());
+    view.setMetric('wins');
+    const w = widths();
+    expect(w['All-Time'].A).toBeCloseTo(100, 5);   // 3 / 3
+    expect(w['2025'].A).toBeCloseTo(100, 5);       // 2 / 2
+    expect(w['2026'].A).toBeCloseTo(50, 5);        // 1 / 2
+  });
+
+  it('Chart Entries, Artists: same rule on entry counts', () => {
+    view.mount(container, store());
+    view.setMetric('appearances');
+    const w = widths();
+    expect(w['All-Time'].A).toBeCloseTo(100, 5);   // 3 / 3
+    expect(w['2025'].A).toBeCloseTo(100, 5);       // 2 / 2
+    expect(w['2026'].A).toBeCloseTo(50, 5);        // 1 / 2
+    expect(w['2026'].B).toBeCloseTo(50, 5);        // 1 / 2
+  });
+
+  it('Points, Songs: All-Time separate, years shared', () => {
+    view.mount(container, store());
+    view.setDisplayMode('songs');
+    const w = widths();
+    expect(w['All-Time'].A).toBeCloseTo(100, 5);   // 8000 / 8000
+    expect(w['All-Time'].B).toBeCloseTo(50, 5);
+    expect(w['2025'].A).toBeCloseTo(100, 5);       // 5000 / 5000
+    expect(w['2026'].B).toBeCloseTo(80, 5);
+    expect(w['2026'].A).toBeCloseTo(60, 5);
+  });
+
+  it('Wins, Songs: All-Time separate, years shared', () => {
+    view.mount(container, store());
+    view.setDisplayMode('songs');
+    view.setMetric('wins');
+    const w = widths();
+    expect(w['All-Time'].A).toBeCloseTo(100, 5);
+    expect(w['2025'].A).toBeCloseTo(100, 5);
+    expect(w['2026'].A).toBeCloseTo(50, 5);
+  });
+
+  it('Chart Entries, Songs: All-Time separate, years shared', () => {
+    view.mount(container, store());
+    view.setDisplayMode('songs');
+    view.setMetric('appearances');
+    const w = widths();
+    expect(w['All-Time'].A).toBeCloseTo(100, 5);
+    expect(w['2025'].A).toBeCloseTo(100, 5);
+    expect(w['2026'].A).toBeCloseTo(50, 5);
+  });
+
+  it('treemap ("All" zoom) still renders and has no grid bars', () => {
+    view.mount(container, store());
+    view.setZoom('all');
+    expect(container.querySelector('.yearly-treemap__block--all-time')).not.toBeNull();
+    expect(container.querySelectorAll('.yearly-view__bar').length).toBe(0);
+  });
+});
+
+describe('YearlyView — every row fits its bar, with or without photos', () => {
+  let container: HTMLElement;
+  let view: YearlyView;
+  const v = (n: number) => ({ value: n, source: 'inkigayo', episode: 1 });
+  const flush = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const keys = ['clientWidth', 'offsetWidth', 'scrollWidth', 'getBoundingClientRect'] as const;
+  const saved: Record<string, PropertyDescriptor | undefined> = {};
+  let barScale = 400;
+  // Extra rendered width of a name beyond what offsetWidth reports (a stand-in
+  // for any mismatch between measuring and painting).
+  let nameExtra = 0;
+  // Fractional rendered width added on top of the integer offsetWidth.
+  let nameFraction = 0;
+
+  const measured = (el: HTMLElement): number => {
+    if (el.classList.contains('yearly-view__bar')) return (parseFloat(el.style.width) / 100) * barScale;
+    if (el.classList.contains('yearly-view__logo')) return 24;
+    if (el.classList.contains('yearly-view__faces')) return el.hidden ? 0 : el.style.width ? parseFloat(el.style.width) : 120;
+    if (el.classList.contains('yearly-view__name') || el.classList.contains('yearly-view__stats')) return (el.textContent ?? '').length * 7;
+    return 0;
+  };
+  const rendered = (el: HTMLElement): number => {
+    if (el.classList.contains('yearly-view__name')) return measured(el) + nameExtra + nameFraction;
+    return measured(el);
+  };
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    view = new YearlyView();
+    barScale = 400; nameExtra = 0; nameFraction = 0;
+    for (const k of keys) saved[k] = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k);
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return measured(this); } });
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return Math.floor(measured(this)); } });
+    // A bar's content width as the browser paints it: padding plus what sits inside.
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get() {
+      if (!this.classList.contains('yearly-view__bar')) return 0;
+      const content = 12 + Array.from(this.children as HTMLCollectionOf<HTMLElement>).reduce((s, c) => s + rendered(c), 0);
+      return Math.max(Math.ceil(content), measured(this));
+    } });
+    Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', { configurable: true, value() {
+      const w = rendered(this);
+      return { width: w, height: 0, x: 0, y: 0, top: 0, left: 0, right: w, bottom: 0, toJSON() { return {}; } };
+    } });
+  });
+  afterEach(() => {
+    view.unmount();
+    document.body.removeChild(container);
+    for (const k of keys) {
+      const d = saved[k];
+      if (d) Object.defineProperty(HTMLElement.prototype, k, d);
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[k];
+    }
+  });
+
+  const bars = () => Array.from(container.querySelectorAll<HTMLElement>('.yearly-view__bar'));
+  const overflowing = () => bars().filter(b => b.scrollWidth > b.clientWidth);
+
+  it('moves the number out when the painted row is wider than measured (no photo, like G-DRAGON #5)', async () => {
+    // One bar, 400px, 388 inner. Measured: logo 24 + name 329 + number 35 = 388 fits exactly,
+    // but the name paints 20px wider, so the number would sit half outside the bar.
+    nameExtra = 20;
+    view.photoIndex = createArtistPhotoIndex([]);
+    view.mount(container, createDataStore([createArtist('a', 'N'.repeat(47), { '2026-03-01': v(1000) })]));
+    await flush();
+    expect(overflowing()).toEqual([]);
+    expect(container.querySelector('.yearly-view__name--outside')).not.toBeNull();
+  });
+
+  it('counts fractional widths, rounded up (no photo, like LE SSERAFIM #8)', async () => {
+    // offsetWidth says 24 + 329 + 35 = 388 = inner; the name is really 329.6px wide.
+    nameFraction = 0.6;
+    view.photoIndex = createArtistPhotoIndex([]);
+    view.mount(container, createDataStore([createArtist('a', 'N'.repeat(47), { '2026-03-01': v(1000) })]));
+    await flush();
+    expect(overflowing()).toEqual([]);
+    expect(container.querySelector('.yearly-view__name--outside')).not.toBeNull();
+  });
+
+  it('keeps the number whole beside a photo when the name paints wider (like YENA 2026 #3)', async () => {
+    // 2 rows on 400px: A 100%, B 60% = 240 bar, 228 inner. B: logo 24 + faces 120 + number 35 = 179 fits
+    // with the name out; measured name 7*12 = 84 -> 24+84+120+35 = 263 > 228, so name goes out anyway.
+    // Make the faces strip paint wider than measured too by shrinking the bar instead.
+    nameExtra = 30;
+    view.photoIndex = createArtistPhotoIndex(['b_2026.png']);
+    view.mount(container, createDataStore([
+      createArtist('a', 'A', { '2026-03-01': v(1000) }),
+      createArtist('b', 'B'.repeat(4), { '2026-03-01': v(600) }),
+    ]));
+    await flush();
+    expect(overflowing()).toEqual([]);
+  });
+
+  it('moves the logo out when even the logo alone does not fit a bar without photos', async () => {
+    // B is 1% of 400 = 4px wide: nothing fits, not even the logo.
+    view.photoIndex = createArtistPhotoIndex([]);
+    view.mount(container, createDataStore([
+      createArtist('a', 'Artist A', { '2026-03-01': v(1000) }),
+      createArtist('b', 'Artist B', { '2026-03-01': v(10) }),
+    ]));
+    await flush();
+    const rowB = container.querySelectorAll('.yearly-view__row')[1];
+    expect(rowB.querySelector('.yearly-view__overflow-text .yearly-view__logo--outside')).not.toBeNull();
+    expect(rowB.querySelector('.yearly-view__bar')!.children.length).toBe(0);
+  });
+
+  it('re-lays out when web fonts finish loading', async () => {
+    const listeners: Array<() => void> = [];
+    const fake = { ready: new Promise<void>(() => {}), addEventListener: (_t: string, f: () => void) => { listeners.push(f); }, removeEventListener: () => {} };
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fake });
+    try {
+      view.photoIndex = createArtistPhotoIndex([]);
+      view.mount(container, createDataStore([createArtist('a', 'Artist A', { '2026-03-01': v(1000) })]));
+      await flush();
+      expect(container.querySelector('.yearly-view__name--outside')).toBeNull();
+      nameExtra = 400; // the loaded font is much wider
+      for (const f of listeners) f();
+      await flush();
+      expect(container.querySelector('.yearly-view__name--outside')).not.toBeNull();
+      expect(overflowing()).toEqual([]);
+    } finally {
+      delete (document as unknown as Record<string, unknown>).fonts;
+    }
+  });
+
+  it('re-lays out on a window resize', async () => {
+    view.photoIndex = createArtistPhotoIndex([]);
+    view.mount(container, createDataStore([createArtist('a', 'Artist A', { '2026-03-01': v(1000) })]));
+    await flush();
+    expect(container.querySelector('.yearly-view__name--outside')).toBeNull();
+    barScale = 60;
+    window.dispatchEvent(new Event('resize'));
+    await flush();
+    expect(container.querySelector('.yearly-view__name--outside')).not.toBeNull();
+    expect(overflowing()).toEqual([]);
+  });
+});

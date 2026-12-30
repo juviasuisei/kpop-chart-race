@@ -1174,9 +1174,10 @@ body {
   align-items: flex-end;
   flex-shrink: 0;
   margin-left: auto;
-  /* When the strip is wider than the room it is given, the left side is
-     clipped so the rightmost faces stay visible. */
-  justify-content: flex-end;
+  /* When the strip is wider than the room it is given, the box stays
+     right-aligned (margin-left: auto) but shows its left part: the faces
+     start at the box's left edge and the overflow is clipped on the right. */
+  justify-content: flex-start;
   overflow: hidden;
 }
 

@@ -28,12 +28,15 @@ describe('artist photo CSS', () => {
     expect(rule('.yearly-view__faces[hidden]')).toContain('display: none');
     expect(rule('.yearly-view__faces:not([hidden]) + .yearly-view__stats')).toContain('margin-left: 0');
   });
-  it('right-aligns the strip, clipping on the left', () => {
+  it('keeps the strip box right-aligned but shows its LEFT part, clipping the overflow on the right', () => {
     const r = rule('.yearly-view__faces');
     expect(r).toContain('align-items: flex-end');
-    expect(r).toContain('margin-left: auto');
-    expect(r).toContain('justify-content: flex-end');
-    expect(r).toContain('overflow: hidden');
+    expect(r).toContain('margin-left: auto');          // box sits just left of the # label / bar end
+    expect(r).toContain('justify-content: flex-start'); // faces start at the box's left edge
+    expect(r).not.toContain('justify-content: flex-end');
+    expect(r).toContain('overflow: hidden');            // what does not fit is cut off on the right
+    // Faces keep their width instead of shrinking, so the overflow really is clipped.
+    expect(rule('.yearly-view__face')).toContain('flex-shrink: 0');
   });
 
   it('shows at most two sets of bars across, and one when there is no room for two', () => {

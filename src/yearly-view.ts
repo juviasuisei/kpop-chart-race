@@ -12,7 +12,7 @@ import { generateFallbackLogoDataUri, competitionRanks, formatWinCount, shortenA
 import { isNewTabIntent } from "./url-state.ts";
 import artistPhotoFiles from "virtual:artist-photo-files";
 import { createArtistPhotoIndex, photoKeyFor, type ArtistPhotoIndex } from "./artist-photos.ts";
-import { planCellLayout, type BarMetrics } from "./yearly-bar-layout.ts";
+import { planCellLayout, type BarMetrics, type BarPlan } from "./yearly-bar-layout.ts";
 import { barScaleMaxes } from "./yearly-scale.ts";
 
 interface YearlyArtistEntry {
@@ -53,6 +53,8 @@ interface GridRow {
 /** Sentinel year value representing the all-time aggregate across all years */
 const ALL_TIME = "all-time" as const;
 type YearOrAllTime = number | typeof ALL_TIME;
+/** All-Time bars use their own scale; single years share one (see yearly-scale.ts). */
+const SEPARATE_SCALE_SETS: ReadonlySet<YearOrAllTime> = new Set<YearOrAllTime>([ALL_TIME]);
 
 export class YearlyView {
   private wrapper: HTMLDivElement | null = null;
@@ -228,8 +230,8 @@ export class YearlyView {
       yearRows.set(year, rows);
     }
 
-    // Full-width value per set of bars (across all rows, including pins).
-    const scaleMax = barScaleMaxes(yearRows, row => this.metricValueOf(row.entry), "shared");
+    // Full-width value per set: All-Time on its own, years on one shared scale (rows include pins).
+    const scaleMax = barScaleMaxes(yearRows, row => this.metricValueOf(row.entry), SEPARATE_SCALE_SETS);
 
     for (const year of years) {
       const rows = yearRows.get(year) ?? [];
@@ -363,8 +365,8 @@ export class YearlyView {
       yearData.set(year, entries.slice(0, 10));
     }
 
-    // Full-width value per set of bars.
-    const scaleMax = barScaleMaxes(yearData, e => this.metricValueOf(e), "shared");
+    // Full-width value per set: All-Time on its own, years on one shared scale.
+    const scaleMax = barScaleMaxes(yearData, e => this.metricValueOf(e), SEPARATE_SCALE_SETS);
 
     for (const year of years) {
       const entries = yearData.get(year) ?? [];
@@ -640,6 +642,20 @@ export class YearlyView {
         schedule();
       }).observe(barsContainer);
     }
+    // A window resize (zoom, rotation) and late web fonts also change what
+    // fits; each listener removes itself once the cell is gone.
+    const onChange = () => {
+      if (!barsContainer.isConnected) {
+        window.removeEventListener("resize", onChange);
+        fonts?.removeEventListener?.("loadingdone", onChange);
+        return;
+      }
+      schedule();
+    };
+    window.addEventListener("resize", onChange);
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    fonts?.addEventListener?.("loadingdone", onChange);
+    fonts?.ready?.then(onChange, () => {});
     return schedule;
   }
 
@@ -678,61 +694,87 @@ export class YearlyView {
       if (!bar || !track) continue;
       const { logo, name, stats } = known;
       const faces = bar.querySelector<HTMLElement>(".yearly-view__faces");
-      // Reset to "everything inside" in display order.
-      track.querySelector(".yearly-view__overflow-text")?.remove();
-      logo.classList.remove("yearly-view__logo--outside");
-      if (faces) {
-        faces.hidden = false;
-        faces.style.width = "";
-      }
-      bar.append(logo, name, ...(faces ? [faces] : []), stats);
       parts.push({ bar, track, logo, name, stats, faces });
     }
 
-    const metrics: BarMetrics[] = parts.map(p => {
+    // Reset every bar to "everything inside" in display order.
+    const reset = () => {
+      for (const p of parts) {
+        p.track.querySelector(".yearly-view__overflow-text")?.remove();
+        p.logo.classList.remove("yearly-view__logo--outside");
+        if (p.faces) {
+          p.faces.hidden = false;
+          p.faces.style.width = "";
+        }
+        p.bar.append(p.logo, p.name, ...(p.faces ? [p.faces] : []), p.stats);
+      }
+    };
+    // Widths as painted, rounded up, so a fractional pixel is never lost;
+    // offsetWidth is the fallback where there is no layout box.
+    const widthOf = (el: HTMLElement): number =>
+      Math.max(el.offsetWidth, Math.ceil(el.getBoundingClientRect().width - 0.01));
+
+    reset();
+    let metrics: BarMetrics[] = parts.map(p => {
       const cs = getComputedStyle(p.logo);
       return {
         barWidth: p.bar.clientWidth,
-        logoW: p.logo.offsetWidth + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0),
-        nameW: p.name.offsetWidth,
-        statsW: p.stats.offsetWidth,
-        facesW: p.faces && p.faces.isConnected ? p.faces.offsetWidth : 0,
+        logoW: widthOf(p.logo) + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0),
+        nameW: widthOf(p.name),
+        statsW: widthOf(p.stats),
+        facesW: p.faces && p.faces.isConnected ? widthOf(p.faces) : 0,
       };
     });
-    const plans = planCellLayout(metrics);
 
-    parts.forEach((p, i) => {
-      const plan = plans[i];
-      if (p.faces && !plan.showFaces) p.faces.hidden = true;
-      else if (p.faces && plan.facesWidth < metrics[i].facesW) p.faces.style.width = `${plan.facesWidth}px`;
-      if (!plan.nameOutside && !plan.statsOutside && !plan.logoOutside) return;
+    // Plan, apply, then check what the browser actually painted: a bar whose
+    // content still overflows is planned again as if it were that much
+    // narrower, which moves the next item out. A few passes always settle.
+    for (let pass = 0; pass < 4; pass++) {
+      if (pass > 0) reset();
+      const plans = planCellLayout(metrics);
+      parts.forEach((p, i) => this.applyBarPlan(p, plans[i], metrics[i]));
+      // An empty bar (everything moved out) cannot be cut, whatever its padding.
+      const over = parts.map(p => (p.bar.children.length > 0 ? p.bar.scrollWidth - p.bar.clientWidth : 0));
+      if (!over.some(o => o > 0)) break;
+      // Never 0 or less: the planner reads that as "no layout yet".
+      metrics = metrics.map((m, i) => (over[i] > 0 ? { ...m, barWidth: Math.max(1, m.barWidth - over[i] - 1) } : m));
+    }
+  }
 
-      // Outside the bar the items read in their usual order: logo, name, number.
-      const overflow = document.createElement("span");
-      overflow.className = "yearly-view__overflow-text";
-      overflow.style.left = p.bar.style.width;
-      if (plan.logoOutside) {
-        // The same element moves (and comes back on the next pass); outside
-        // it renders dark so it reads on the light background.
-        p.logo.classList.add("yearly-view__logo--outside");
-        overflow.appendChild(p.logo);
-      }
-      if (plan.nameOutside) {
-        const nameSpan = document.createElement("span");
-        nameSpan.className = "yearly-view__name yearly-view__name--outside";
-        nameSpan.textContent = p.name.textContent ?? "";
-        overflow.appendChild(nameSpan);
-        p.name.remove();
-      }
-      if (plan.statsOutside) {
-        const statsSpan = document.createElement("span");
-        statsSpan.className = "yearly-view__overflow-stats";
-        statsSpan.textContent = p.stats.textContent ?? "";
-        overflow.appendChild(statsSpan);
-        p.stats.remove();
-      }
-      p.track.appendChild(overflow);
-    });
+  private applyBarPlan(
+    p: { bar: HTMLElement; track: HTMLElement; logo: HTMLElement; name: HTMLElement; stats: HTMLElement; faces: HTMLElement | null },
+    plan: BarPlan,
+    metrics: BarMetrics,
+  ): void {
+    if (p.faces && !plan.showFaces) p.faces.hidden = true;
+    else if (p.faces && plan.facesWidth < metrics.facesW) p.faces.style.width = `${plan.facesWidth}px`;
+    if (!plan.nameOutside && !plan.statsOutside && !plan.logoOutside) return;
+
+    // Outside the bar the items read in their usual order: logo, name, number.
+    const overflow = document.createElement("span");
+    overflow.className = "yearly-view__overflow-text";
+    overflow.style.left = p.bar.style.width;
+    if (plan.logoOutside) {
+      // The same element moves (and comes back on the next pass); outside
+      // it renders dark so it reads on the light background.
+      p.logo.classList.add("yearly-view__logo--outside");
+      overflow.appendChild(p.logo);
+    }
+    if (plan.nameOutside) {
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "yearly-view__name yearly-view__name--outside";
+      nameSpan.textContent = p.name.textContent ?? "";
+      overflow.appendChild(nameSpan);
+      p.name.remove();
+    }
+    if (plan.statsOutside) {
+      const statsSpan = document.createElement("span");
+      statsSpan.className = "yearly-view__overflow-stats";
+      statsSpan.textContent = p.stats.textContent ?? "";
+      overflow.appendChild(statsSpan);
+      p.stats.remove();
+    }
+    p.track.appendChild(overflow);
   }
 
   /** Compute release-level year data for Songs mode */

@@ -25,17 +25,21 @@ describe('planBarLayout', () => {
   it('clips a strip wider than the whole bar, with name, label and logo outside', () => {
     expect(planBarLayout(m({ facesW: 500 }))).toEqual(plan(true, true, true, true, 400));
   });
-  it('hides the photos when almost nothing would remain, keeping the logo inside', () => {
-    expect(MIN_VISIBLE_FACES_PX).toBe(24);
-    // inner 18 < 24
-    expect(planBarLayout(m({ barWidth: 30, facesW: 100 }))).toEqual(plan(true, true, false, false, 0));
-    // inner 28: logo out, photos clipped to 28
-    expect(planBarLayout(m({ barWidth: 40, facesW: 100 }))).toEqual(plan(true, true, true, true, 28));
+  it('hides the photos when less than 32px of them would show', () => {
+    expect(MIN_VISIBLE_FACES_PX).toBe(32);
+    // inner 28 < 32: photos hidden; logo 30 does not fit either, so it goes out too
+    expect(planBarLayout(m({ barWidth: 40, facesW: 100 }))).toEqual(plan(true, true, true, false, 0));
+    // inner 31 < 32: photos hidden; logo 30 fits and stays inside
+    expect(planBarLayout(m({ barWidth: 43, facesW: 100 }))).toEqual(plan(true, true, false, false, 0));
+    // inner 32: logo out, photos clipped to 32
+    expect(planBarLayout(m({ barWidth: 44, facesW: 100 }))).toEqual(plan(true, true, true, true, 32));
   });
-  it('never moves the logo out when there are no photos', () => {
+  it('without photos, moves the logo out only when the logo alone does not fit', () => {
     expect(planBarLayout(m({ barWidth: 100 }))).toEqual(plan(true, false, false, false, 0));
     expect(planBarLayout(m({ barWidth: 60 }))).toEqual(plan(true, true, false, false, 0));
-    expect(planBarLayout(m({ barWidth: 20 }))).toEqual(plan(true, true, false, false, 0));
+    expect(planBarLayout(m({ barWidth: 42 }))).toEqual(plan(true, true, false, false, 0));
+    expect(planBarLayout(m({ barWidth: 41 }))).toEqual(plan(true, true, true, false, 0));
+    expect(planBarLayout(m({ barWidth: 20 }))).toEqual(plan(true, true, true, false, 0));
   });
   it('does nothing when there is no layout (width 0)', () => {
     expect(planBarLayout(m({ barWidth: 0, facesW: 300 }))).toEqual(plan(false, false, false, true, 300));

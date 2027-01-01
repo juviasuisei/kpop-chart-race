@@ -6,19 +6,6 @@
   "debut": "2023-07-10",
   "releases": [
     {
-      "title": "LOVEPOCALPYSE",
-      "dailyValues": {
-        "2026-02-14": { "value": 3618, "source": "show_music_core", "episode": 935 },
-        "2026-02-11": { "value": 3379, "source": "show_champion", "episode": 586 }
-      },
-      "embeds": {
-        "2026-02-02": [
-          { "type": "release_date", "url": "https://music.apple.com/us/album/re-flow-single/1872047338" },
-          { "type": "mv", "url": "https://youtu.be/nYueShCPYUY?si=AGVluY0AkixK0g5M" }
-        ]
-      }
-    },
-    {
       "title": "ICONIK",
       "dailyValues": {
         "2025-09-14": { "value": 4913, "source": "inkigayo", "episode": 1283 },

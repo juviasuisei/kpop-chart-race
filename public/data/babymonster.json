@@ -22,21 +22,6 @@
           { "type": "mv", "url": "https://youtu.be/wlHwjkYpSr0?si=g-q87Meb2-Kw2i6T" }
         ]
       }
-    },
-    {
-      "title": "DRIP",
-      "dailyValues": {
-        "2025-02-09": { "value": 5809, "source": "inkigayo", "episode": 1255 },
-        "2025-02-02": { "value": 4416, "source": "inkigayo", "episode": 1254 },
-        "2025-01-26": { "value": 4386, "source": "inkigayo", "episode": 1253 },
-        "2025-01-12": { "value": 4647, "source": "inkigayo", "episode": 1251 }
-      },
-      "embeds": {
-        "2024-11-01": [
-          { "type": "release_date", "url": "https://music.apple.com/us/album/drip/1773262053" },
-          { "type": "mv", "url": "https://youtu.be/Zp-Jhuhq0bQ?si=f7FIVRu78NgI6ZWP" }
-        ]
-      }
     }
   ]
 }
